@@ -6,4 +6,5 @@ COPY requirements.txt .
 RUN pip3 install --no-cache-dir --break-system-packages -r requirements.txt
 COPY . .
 ENV CLASSIFIER_URL=http://127.0.0.1:8601 TARGET_URL=http://127.0.0.1:8700
+ENV INGEST_URL= INGEST_TOKEN= CONTROL_TOKEN= ALLOW_TEST_IP=1 CORS_ORIGIN=*
 CMD ["bash", "start.sh"]
