@@ -1,0 +1,12 @@
+# Render blueprint: one free Docker web service running the whole Sentinel defense stack.
+services:
+  - type: web
+    name: sentinel-gateway
+    runtime: docker
+    plan: free
+    healthCheckPath: /__sentinel/health
+    envVars:
+      - key: CONTROL_TOKEN
+        generateValue: true   # Render creates a random control token; grab it from the dashboard
+      - key: CORS_ORIGIN
+        value: "*"

@@ -1,0 +1,1213 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Sentinel Ingest API",
+    "version": "1.0.0",
+    "description": "Unified Sentinel ingestion API. POST resources are authenticated with either the exact service-role key for trusted server integrations, or a real signed-in user access token validated by Supabase Auth and authorized only for admin/analyst profiles. The anon project key is not a user credential. /automated-response only records a report; it does not execute actions or provide an approval API. High-impact approval gates must run in the external Automation Engine or n8n."
+  },
+  "servers": [
+    {
+      "url": "https://{project_ref}.supabase.co/functions/v1/ingest",
+      "description": "Sentinel ingest edge function",
+      "variables": {
+        "project_ref": {
+          "default": "your-project-ref",
+          "description": "Supabase project reference for the intended deployment."
+        }
+      }
+    }
+  ],
+  "security": [
+    {
+      "bearerAuth": []
+    }
+  ],
+  "tags": [
+    {
+      "name": "Cybersecurity",
+      "description": "Security events, classifications, agent analyses, automated responses, WAF"
+    },
+    {
+      "name": "Physical Security",
+      "description": "ESP32 devices, sensor readings, hardware alerts"
+    },
+    {
+      "name": "Notifications",
+      "description": "User-facing alert notifications"
+    }
+  ],
+  "paths": {
+    "/security-event": {
+      "post": {
+        "tags": [
+          "Cybersecurity"
+        ],
+        "summary": "Create a security event",
+        "description": "Records a security event detected by the WAF, AI model, or manual reporting.",
+        "operationId": "createSecurityEvent",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SecurityEventInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "$ref": "#/components/responses/Created"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        }
+      },
+      "options": {
+        "summary": "CORS preflight",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Preflight"
+          }
+        },
+        "operationId": "optionsSecurityevent",
+        "security": []
+      }
+    },
+    "/classification": {
+      "post": {
+        "tags": [
+          "Cybersecurity"
+        ],
+        "summary": "Submit an AI model classification",
+        "description": "The AI Model component submits its classification of a security event.",
+        "operationId": "createClassification",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClassificationInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "$ref": "#/components/responses/Created"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        }
+      },
+      "options": {
+        "summary": "CORS preflight",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Preflight"
+          }
+        },
+        "operationId": "optionsClassification",
+        "security": []
+      }
+    },
+    "/agent-analysis": {
+      "post": {
+        "tags": [
+          "Cybersecurity"
+        ],
+        "summary": "Submit an AI agent analysis",
+        "description": "The AI Agent component submits its threat assessment and recommended response action for a security event.",
+        "operationId": "createAgentAnalysis",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgentAnalysisInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "$ref": "#/components/responses/Created"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        }
+      },
+      "options": {
+        "summary": "CORS preflight",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Preflight"
+          }
+        },
+        "operationId": "optionsAgentanalysis",
+        "security": []
+      }
+    },
+    "/automated-response": {
+      "post": {
+        "tags": [
+          "Cybersecurity"
+        ],
+        "summary": "Record an automated response report",
+        "description": "Stores a report from an external Automation Engine. This endpoint does not perform the response, enforce approval, or implement an approval API. Approval gating for high-impact actions must happen in the external Automation Engine or n8n before execution.",
+        "operationId": "createAutomatedResponse",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AutomatedResponseInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "$ref": "#/components/responses/Created"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        }
+      },
+      "options": {
+        "summary": "CORS preflight",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Preflight"
+          }
+        },
+        "operationId": "optionsAutomatedresponse",
+        "security": []
+      }
+    },
+    "/waf-event": {
+      "post": {
+        "tags": [
+          "Cybersecurity"
+        ],
+        "summary": "Submit a WAF event",
+        "description": "The WAF component submits a detected malicious request event.",
+        "operationId": "createWafEvent",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WafEventInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "$ref": "#/components/responses/Created"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        }
+      },
+      "options": {
+        "summary": "CORS preflight",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Preflight"
+          }
+        },
+        "operationId": "optionsWafevent",
+        "security": []
+      }
+    },
+    "/blocked-ip": {
+      "post": {
+        "tags": [
+          "Cybersecurity"
+        ],
+        "summary": "Record a blocked IP address",
+        "description": "Records an IP address that was blocked by the automation engine or WAF.",
+        "operationId": "createBlockedIp",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BlockedIpInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "$ref": "#/components/responses/Created"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        }
+      },
+      "options": {
+        "summary": "CORS preflight",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Preflight"
+          }
+        },
+        "operationId": "optionsBlockedip",
+        "security": []
+      }
+    },
+    "/device-heartbeat": {
+      "post": {
+        "tags": [
+          "Physical Security"
+        ],
+        "summary": "ESP32 device heartbeat",
+        "description": "Atomically upserts the device by station_identifier. First registration returns 201; an existing device update returns 200. Both responses contain {success:true,data:<hardware_devices row>}. Requires the new migration to have been applied before deploying this function.",
+        "operationId": "deviceHeartbeat",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeviceHeartbeatInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Existing device updated atomically; response data is the updated hardware_devices row.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessResponse"
+                }
+              }
+            }
+          },
+          "201": {
+            "$ref": "#/components/responses/Created"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        }
+      },
+      "options": {
+        "summary": "CORS preflight",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Preflight"
+          }
+        },
+        "operationId": "optionsDeviceheartbeat",
+        "security": []
+      }
+    },
+    "/sensor-reading": {
+      "post": {
+        "tags": [
+          "Physical Security"
+        ],
+        "summary": "Submit a sensor reading",
+        "description": "ESP32 devices submit individual sensor readings (motion, vibration, door, temperature, etc.).",
+        "operationId": "createSensorReading",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SensorReadingInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "$ref": "#/components/responses/Created"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        }
+      },
+      "options": {
+        "summary": "CORS preflight",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Preflight"
+          }
+        },
+        "operationId": "optionsSensorreading",
+        "security": []
+      }
+    },
+    "/hardware-alert": {
+      "post": {
+        "tags": [
+          "Physical Security"
+        ],
+        "summary": "Raise a hardware alert",
+        "description": "ESP32 devices raise physical security alerts such as motion detection or door access events.",
+        "operationId": "createHardwareAlert",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HardwareAlertInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "$ref": "#/components/responses/Created"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        }
+      },
+      "options": {
+        "summary": "CORS preflight",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Preflight"
+          }
+        },
+        "operationId": "optionsHardwarealert",
+        "security": []
+      }
+    },
+    "/notification": {
+      "post": {
+        "tags": [
+          "Notifications"
+        ],
+        "summary": "Create a notification",
+        "description": "Creates a user-facing alert notification. Omit `user_id` for a platform-wide notification.",
+        "operationId": "createNotification",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NotificationInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "$ref": "#/components/responses/Created"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        }
+      },
+      "options": {
+        "summary": "CORS preflight",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Preflight"
+          }
+        },
+        "operationId": "optionsNotification",
+        "security": []
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "description": "Use the exact SUPABASE_SERVICE_ROLE_KEY for trusted server-to-server calls, or a signed-in user access token (session access_token) for admin/analyst users. The public anon/project key is rejected as a bearer credential."
+      }
+    },
+    "schemas": {
+      "AttackCategory": {
+        "type": "string",
+        "enum": [
+          "brute_force",
+          "sql_injection",
+          "ddos",
+          "port_scanning",
+          "suspicious_login",
+          "unauthorized_access",
+          "other"
+        ],
+        "description": "Attack classification category."
+      },
+      "EventSeverity": {
+        "type": "string",
+        "enum": [
+          "low",
+          "medium",
+          "high",
+          "critical"
+        ],
+        "description": "Threat severity level."
+      },
+      "EventStatus": {
+        "type": "string",
+        "enum": [
+          "open",
+          "investigating",
+          "resolved",
+          "false_positive"
+        ],
+        "description": "Investigation status of an event or incident."
+      },
+      "DeviceStatus": {
+        "type": "string",
+        "enum": [
+          "online",
+          "offline",
+          "error",
+          "maintenance"
+        ],
+        "description": "Hardware device communication status."
+      },
+      "SensorType": {
+        "type": "string",
+        "enum": [
+          "motion",
+          "vibration",
+          "door",
+          "temperature",
+          "humidity",
+          "sound",
+          "gas",
+          "other"
+        ],
+        "description": "Type of physical sensor."
+      },
+      "ResponseType": {
+        "type": "string",
+        "enum": [
+          "block_ip",
+          "terminate_session",
+          "raise_alert",
+          "isolate_asset",
+          "notify"
+        ],
+        "description": "Type of automated security response."
+      },
+      "ResponseStatus": {
+        "type": "string",
+        "enum": [
+          "pending",
+          "executed",
+          "failed",
+          "skipped"
+        ],
+        "description": "Execution status of an automated response."
+      },
+      "NotificationLevel": {
+        "type": "string",
+        "enum": [
+          "info",
+          "warning",
+          "critical"
+        ],
+        "description": "Severity level of a notification."
+      },
+      "SecurityEventInput": {
+        "type": "object",
+        "required": [
+          "source"
+        ],
+        "properties": {
+          "source": {
+            "type": "string",
+            "description": "Component that detected the event (e.g. `waf`, `ai_model`, `manual`)."
+          },
+          "asset_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Related monitored asset UUID."
+          },
+          "attack_category": {
+            "$ref": "#/components/schemas/AttackCategory"
+          },
+          "severity": {
+            "$ref": "#/components/schemas/EventSeverity"
+          },
+          "status": {
+            "$ref": "#/components/schemas/EventStatus"
+          },
+          "source_ip": {
+            "type": "string",
+            "description": "Attacker IP address when available."
+          },
+          "target_resource": {
+            "type": "string",
+            "description": "Targeted endpoint or resource."
+          },
+          "description": {
+            "type": "string",
+            "description": "Human-readable event description."
+          },
+          "raw_payload": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "Raw event data as JSON."
+          },
+          "detected_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the event was detected. Defaults to now."
+          }
+        },
+        "additionalProperties": false
+      },
+      "ClassificationInput": {
+        "type": "object",
+        "required": [
+          "event_id",
+          "predicted_category",
+          "confidence_score"
+        ],
+        "properties": {
+          "event_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The security event being classified."
+          },
+          "predicted_category": {
+            "$ref": "#/components/schemas/AttackCategory"
+          },
+          "confidence_score": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1,
+            "description": "Model confidence, 0.0 to 1.0."
+          },
+          "model_name": {
+            "type": "string",
+            "description": "Name of the ML model."
+          },
+          "model_version": {
+            "type": "string",
+            "description": "Model version string."
+          },
+          "features": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "Feature vector used for classification."
+          }
+        },
+        "additionalProperties": false
+      },
+      "AgentAnalysisInput": {
+        "type": "object",
+        "required": [
+          "event_id",
+          "recommended_action"
+        ],
+        "properties": {
+          "event_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The security event being analyzed."
+          },
+          "recommended_action": {
+            "$ref": "#/components/schemas/ResponseType"
+          },
+          "agent_name": {
+            "type": "string",
+            "description": "Agent identifier."
+          },
+          "agent_version": {
+            "type": "string",
+            "description": "Agent version."
+          },
+          "threat_assessment": {
+            "type": "string",
+            "description": "Threat assessment text."
+          },
+          "reasoning": {
+            "type": "string",
+            "description": "Why this action was recommended."
+          },
+          "confidence_score": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1,
+            "description": "Agent confidence, 0.0 to 1.0."
+          }
+        },
+        "additionalProperties": false
+      },
+      "AutomatedResponseInput": {
+        "type": "object",
+        "required": [
+          "response_type"
+        ],
+        "properties": {
+          "response_type": {
+            "$ref": "#/components/schemas/ResponseType"
+          },
+          "event_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Related security event UUID."
+          },
+          "analysis_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Related AI agent analysis UUID."
+          },
+          "status": {
+            "$ref": "#/components/schemas/ResponseStatus"
+          },
+          "target": {
+            "type": "string",
+            "description": "What was acted upon (IP address, session ID, asset, etc.)."
+          },
+          "details": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "Additional execution details."
+          },
+          "executed_by": {
+            "type": "string",
+            "description": "Component that executed the action. Defaults to `automation_engine`."
+          },
+          "executed_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the action ran."
+          }
+        },
+        "additionalProperties": false
+      },
+      "WafEventInput": {
+        "type": "object",
+        "properties": {
+          "request_method": {
+            "type": "string",
+            "description": "HTTP method (GET, POST, etc.)."
+          },
+          "request_path": {
+            "type": "string",
+            "description": "Requested URL path."
+          },
+          "source_ip": {
+            "type": "string",
+            "description": "Client IP address."
+          },
+          "matched_rule_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "WAF rule that triggered."
+          },
+          "rule_name": {
+            "type": "string",
+            "description": "Name of the matched rule."
+          },
+          "action_taken": {
+            "type": "string",
+            "description": "Action taken on the request. Defaults to `blocked`.",
+            "enum": [
+              "blocked",
+              "monitored",
+              "logged"
+            ]
+          },
+          "payload_sample": {
+            "type": "string",
+            "description": "Sample of the malicious payload."
+          },
+          "severity": {
+            "$ref": "#/components/schemas/EventSeverity"
+          }
+        },
+        "additionalProperties": false
+      },
+      "BlockedIpInput": {
+        "type": "object",
+        "required": [
+          "ip_address"
+        ],
+        "properties": {
+          "ip_address": {
+            "type": "string",
+            "description": "The blocked IP address."
+          },
+          "reason": {
+            "type": "string",
+            "description": "Why the IP was blocked."
+          },
+          "related_event_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Related security event UUID."
+          },
+          "blocked_by": {
+            "type": "string",
+            "description": "Component that blocked the IP. Defaults to `automation_engine`."
+          },
+          "is_active": {
+            "type": "boolean",
+            "description": "Whether the block is still active. Defaults to true."
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the block expires."
+          }
+        },
+        "additionalProperties": false
+      },
+      "DeviceHeartbeatInput": {
+        "type": "object",
+        "required": [
+          "station_identifier"
+        ],
+        "properties": {
+          "station_identifier": {
+            "type": "string",
+            "description": "Unique device identifier (e.g. `ESP32-STATION-01`). Upsert key."
+          },
+          "name": {
+            "type": "string",
+            "description": "Display name. Used on first registration only."
+          },
+          "description": {
+            "type": "string",
+            "description": "Device description."
+          },
+          "status": {
+            "$ref": "#/components/schemas/DeviceStatus"
+          },
+          "ip_address": {
+            "type": "string",
+            "description": "Device IP address."
+          },
+          "firmware_version": {
+            "type": "string",
+            "description": "Firmware version string."
+          }
+        },
+        "additionalProperties": false
+      },
+      "SensorReadingInput": {
+        "type": "object",
+        "required": [
+          "device_id",
+          "sensor_type",
+          "value"
+        ],
+        "properties": {
+          "device_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The hardware device UUID."
+          },
+          "sensor_type": {
+            "$ref": "#/components/schemas/SensorType"
+          },
+          "value": {
+            "type": "number",
+            "description": "Sensor reading value."
+          },
+          "sensor_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Specific sensor UUID, if registered."
+          },
+          "unit": {
+            "type": "string",
+            "description": "Unit of measurement (°C, %, etc.)."
+          },
+          "is_alert": {
+            "type": "boolean",
+            "description": "Whether this reading triggers an alert. Defaults to false."
+          },
+          "reading_metadata": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "Additional sensor metadata."
+          }
+        },
+        "additionalProperties": false
+      },
+      "HardwareAlertInput": {
+        "type": "object",
+        "required": [
+          "device_id",
+          "alert_type"
+        ],
+        "properties": {
+          "device_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The hardware device UUID."
+          },
+          "alert_type": {
+            "type": "string",
+            "description": "Type of alert (e.g. `motion_detected`, `vibration`, `door_opened`)."
+          },
+          "sensor_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Related sensor UUID."
+          },
+          "severity": {
+            "$ref": "#/components/schemas/EventSeverity"
+          },
+          "message": {
+            "type": "string",
+            "description": "Alert message."
+          },
+          "value": {
+            "type": "number",
+            "description": "Sensor value that triggered the alert."
+          }
+        },
+        "additionalProperties": false
+      },
+      "NotificationInput": {
+        "type": "object",
+        "required": [
+          "title",
+          "level"
+        ],
+        "properties": {
+          "title": {
+            "type": "string",
+            "description": "Notification title."
+          },
+          "level": {
+            "$ref": "#/components/schemas/NotificationLevel"
+          },
+          "user_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Target user UUID. Omit for a platform-wide notification."
+          },
+          "message": {
+            "type": "string",
+            "description": "Notification body."
+          },
+          "related_event_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Related security event UUID."
+          },
+          "is_read": {
+            "type": "boolean",
+            "description": "Whether the notification has been read. Defaults to false."
+          }
+        },
+        "additionalProperties": false
+      },
+      "SuccessResponse": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "description": "Whether the request succeeded."
+          },
+          "data": {
+            "description": "The inserted or updated row."
+          }
+        },
+        "required": [
+          "success"
+        ]
+      },
+      "ErrorResponse": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "string",
+            "description": "Description of the error."
+          }
+        },
+        "required": [
+          "error"
+        ]
+      }
+    },
+    "responses": {
+      "Created": {
+        "description": "Resource created",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/SuccessResponse"
+            }
+          }
+        }
+      },
+      "BadRequest": {
+        "description": "Invalid JSON object, unknown/missing field, malformed UUID/date, invalid enum/type, or database constraint violation. Confidence values must be within 0..1.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            }
+          }
+        }
+      },
+      "MethodNotAllowed": {
+        "description": "Only POST requests are accepted; OPTIONS preflight is accepted separately.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            }
+          }
+        }
+      },
+      "ServerError": {
+        "description": "Server misconfiguration or unexpected server/database failure; internal details are not returned.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            }
+          }
+        }
+      },
+      "Unauthorized": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            }
+          }
+        },
+        "description": "Missing, malformed, invalid, expired, or anon-key bearer credential."
+      },
+      "Forbidden": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            }
+          }
+        },
+        "description": "Valid user access token, but the user does not have an admin or analyst profile role."
+      },
+      "NotFound": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            }
+          }
+        },
+        "description": "Unknown ingestion route."
+      },
+      "Conflict": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            }
+          }
+        },
+        "description": "Unique or exclusion constraint conflict."
+      },
+      "Preflight": {
+        "description": "Public CORS preflight response; no bearer credential required."
+      }
+    }
+  }
+}

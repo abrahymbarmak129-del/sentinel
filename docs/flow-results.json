@@ -1,0 +1,542 @@
+[
+ {
+  "mode": "normal",
+  "true_label": "BENIGN",
+  "predicted": "BENIGN",
+  "confidence": 1,
+  "acted": false,
+  "banned": false,
+  "correct": true
+ },
+ {
+  "mode": "normal",
+  "true_label": "BENIGN",
+  "predicted": "BENIGN",
+  "confidence": 1,
+  "acted": false,
+  "banned": false,
+  "correct": true
+ },
+ {
+  "mode": "normal",
+  "true_label": "DDoS",
+  "predicted": "DDoS",
+  "confidence": 1,
+  "acted": true,
+  "banned": true,
+  "correct": true
+ },
+ {
+  "mode": "normal",
+  "true_label": "DDoS",
+  "predicted": "DDoS",
+  "confidence": 1,
+  "acted": true,
+  "banned": true,
+  "correct": true
+ },
+ {
+  "mode": "normal",
+  "true_label": "PortScan",
+  "predicted": "PortScan",
+  "confidence": 1,
+  "acted": true,
+  "banned": true,
+  "correct": true
+ },
+ {
+  "mode": "normal",
+  "true_label": "PortScan",
+  "predicted": "PortScan",
+  "confidence": 1,
+  "acted": true,
+  "banned": true,
+  "correct": true
+ },
+ {
+  "mode": "normal",
+  "true_label": "Bot",
+  "predicted": "BENIGN",
+  "confidence": 0.6969,
+  "acted": false,
+  "banned": false,
+  "correct": false
+ },
+ {
+  "mode": "normal",
+  "true_label": "Bot",
+  "predicted": "BENIGN",
+  "confidence": 0.6469,
+  "acted": false,
+  "banned": false,
+  "correct": false
+ },
+ {
+  "mode": "normal",
+  "true_label": "Infiltration",
+  "predicted": "Infiltration",
+  "confidence": 0.5633,
+  "acted": false,
+  "banned": false,
+  "correct": true
+ },
+ {
+  "mode": "normal",
+  "true_label": "Infiltration",
+  "predicted": "BENIGN",
+  "confidence": 0.8307,
+  "acted": false,
+  "banned": false,
+  "correct": false
+ },
+ {
+  "mode": "normal",
+  "true_label": "Web Attack - Brute Force",
+  "predicted": "Web Attack - Brute Force",
+  "confidence": 0.6815,
+  "acted": false,
+  "banned": false,
+  "correct": true
+ },
+ {
+  "mode": "normal",
+  "true_label": "Web Attack - Brute Force",
+  "predicted": "Web Attack - Brute Force",
+  "confidence": 0.8332,
+  "acted": false,
+  "banned": false,
+  "correct": true
+ },
+ {
+  "mode": "normal",
+  "true_label": "Web Attack - Sql Injection",
+  "predicted": "BENIGN",
+  "confidence": 0.8285,
+  "acted": false,
+  "banned": false,
+  "correct": false
+ },
+ {
+  "mode": "normal",
+  "true_label": "Web Attack - Sql Injection",
+  "predicted": "BENIGN",
+  "confidence": 0.8778,
+  "acted": false,
+  "banned": false,
+  "correct": false
+ },
+ {
+  "mode": "normal",
+  "true_label": "Web Attack - XSS",
+  "predicted": "Web Attack - XSS",
+  "confidence": 0.6902,
+  "acted": false,
+  "banned": false,
+  "correct": true
+ },
+ {
+  "mode": "normal",
+  "true_label": "Web Attack - XSS",
+  "predicted": "Web Attack - XSS",
+  "confidence": 0.8076,
+  "acted": false,
+  "banned": false,
+  "correct": true
+ },
+ {
+  "mode": "normal",
+  "true_label": "FTP-Patator",
+  "predicted": "FTP-Patator",
+  "confidence": 1,
+  "acted": true,
+  "banned": true,
+  "correct": true
+ },
+ {
+  "mode": "normal",
+  "true_label": "FTP-Patator",
+  "predicted": "FTP-Patator",
+  "confidence": 0.9999,
+  "acted": true,
+  "banned": true,
+  "correct": true
+ },
+ {
+  "mode": "normal",
+  "true_label": "SSH-Patator",
+  "predicted": "SSH-Patator",
+  "confidence": 0.956,
+  "acted": true,
+  "banned": true,
+  "correct": true
+ },
+ {
+  "mode": "normal",
+  "true_label": "SSH-Patator",
+  "predicted": "SSH-Patator",
+  "confidence": 1,
+  "acted": true,
+  "banned": true,
+  "correct": true
+ },
+ {
+  "mode": "normal",
+  "true_label": "DoS GoldenEye",
+  "predicted": "DoS GoldenEye",
+  "confidence": 0.9999,
+  "acted": true,
+  "banned": true,
+  "correct": true
+ },
+ {
+  "mode": "normal",
+  "true_label": "DoS GoldenEye",
+  "predicted": "DoS GoldenEye",
+  "confidence": 1,
+  "acted": true,
+  "banned": true,
+  "correct": true
+ },
+ {
+  "mode": "normal",
+  "true_label": "DoS Hulk",
+  "predicted": "BENIGN",
+  "confidence": 0.6524,
+  "acted": false,
+  "banned": false,
+  "correct": false
+ },
+ {
+  "mode": "normal",
+  "true_label": "DoS Hulk",
+  "predicted": "BENIGN",
+  "confidence": 0.7411,
+  "acted": false,
+  "banned": false,
+  "correct": false
+ },
+ {
+  "mode": "normal",
+  "true_label": "DoS Slowhttptest",
+  "predicted": "DoS Slowhttptest",
+  "confidence": 1,
+  "acted": true,
+  "banned": true,
+  "correct": true
+ },
+ {
+  "mode": "normal",
+  "true_label": "DoS Slowhttptest",
+  "predicted": "DoS Slowhttptest",
+  "confidence": 0.978,
+  "acted": true,
+  "banned": true,
+  "correct": true
+ },
+ {
+  "mode": "normal",
+  "true_label": "DoS slowloris",
+  "predicted": "DoS slowloris",
+  "confidence": 1,
+  "acted": true,
+  "banned": true,
+  "correct": true
+ },
+ {
+  "mode": "normal",
+  "true_label": "DoS slowloris",
+  "predicted": "DoS slowloris",
+  "confidence": 0.9933,
+  "acted": true,
+  "banned": true,
+  "correct": true
+ },
+ {
+  "mode": "normal",
+  "true_label": "Heartbleed",
+  "predicted": "Heartbleed",
+  "confidence": 0.6,
+  "acted": false,
+  "banned": false,
+  "correct": true
+ },
+ {
+  "mode": "normal",
+  "true_label": "Heartbleed",
+  "predicted": "Heartbleed",
+  "confidence": 0.62,
+  "acted": false,
+  "banned": false,
+  "correct": true
+ },
+ {
+  "mode": "maximum",
+  "true_label": "BENIGN",
+  "predicted": "BENIGN",
+  "confidence": 1,
+  "acted": false,
+  "banned": false,
+  "correct": true
+ },
+ {
+  "mode": "maximum",
+  "true_label": "BENIGN",
+  "predicted": "BENIGN",
+  "confidence": 1,
+  "acted": false,
+  "banned": false,
+  "correct": true
+ },
+ {
+  "mode": "maximum",
+  "true_label": "DDoS",
+  "predicted": "DDoS",
+  "confidence": 1,
+  "acted": true,
+  "banned": true,
+  "correct": true
+ },
+ {
+  "mode": "maximum",
+  "true_label": "DDoS",
+  "predicted": "DDoS",
+  "confidence": 1,
+  "acted": true,
+  "banned": true,
+  "correct": true
+ },
+ {
+  "mode": "maximum",
+  "true_label": "PortScan",
+  "predicted": "PortScan",
+  "confidence": 1,
+  "acted": true,
+  "banned": true,
+  "correct": true
+ },
+ {
+  "mode": "maximum",
+  "true_label": "PortScan",
+  "predicted": "PortScan",
+  "confidence": 1,
+  "acted": true,
+  "banned": true,
+  "correct": true
+ },
+ {
+  "mode": "maximum",
+  "true_label": "Bot",
+  "predicted": "BENIGN",
+  "confidence": 0.6969,
+  "acted": false,
+  "banned": false,
+  "correct": false
+ },
+ {
+  "mode": "maximum",
+  "true_label": "Bot",
+  "predicted": "BENIGN",
+  "confidence": 0.6469,
+  "acted": false,
+  "banned": false,
+  "correct": false
+ },
+ {
+  "mode": "maximum",
+  "true_label": "Infiltration",
+  "predicted": "Infiltration",
+  "confidence": 0.5633,
+  "acted": true,
+  "banned": true,
+  "correct": true
+ },
+ {
+  "mode": "maximum",
+  "true_label": "Infiltration",
+  "predicted": "BENIGN",
+  "confidence": 0.8307,
+  "acted": false,
+  "banned": false,
+  "correct": false
+ },
+ {
+  "mode": "maximum",
+  "true_label": "Web Attack - Brute Force",
+  "predicted": "Web Attack - Brute Force",
+  "confidence": 0.6815,
+  "acted": true,
+  "banned": true,
+  "correct": true
+ },
+ {
+  "mode": "maximum",
+  "true_label": "Web Attack - Brute Force",
+  "predicted": "Web Attack - Brute Force",
+  "confidence": 0.8332,
+  "acted": true,
+  "banned": true,
+  "correct": true
+ },
+ {
+  "mode": "maximum",
+  "true_label": "Web Attack - Sql Injection",
+  "predicted": "BENIGN",
+  "confidence": 0.8285,
+  "acted": false,
+  "banned": false,
+  "correct": false
+ },
+ {
+  "mode": "maximum",
+  "true_label": "Web Attack - Sql Injection",
+  "predicted": "BENIGN",
+  "confidence": 0.8778,
+  "acted": false,
+  "banned": false,
+  "correct": false
+ },
+ {
+  "mode": "maximum",
+  "true_label": "Web Attack - XSS",
+  "predicted": "Web Attack - XSS",
+  "confidence": 0.6902,
+  "acted": true,
+  "banned": true,
+  "correct": true
+ },
+ {
+  "mode": "maximum",
+  "true_label": "Web Attack - XSS",
+  "predicted": "Web Attack - XSS",
+  "confidence": 0.8076,
+  "acted": true,
+  "banned": true,
+  "correct": true
+ },
+ {
+  "mode": "maximum",
+  "true_label": "FTP-Patator",
+  "predicted": "FTP-Patator",
+  "confidence": 1,
+  "acted": true,
+  "banned": true,
+  "correct": true
+ },
+ {
+  "mode": "maximum",
+  "true_label": "FTP-Patator",
+  "predicted": "FTP-Patator",
+  "confidence": 0.9999,
+  "acted": true,
+  "banned": true,
+  "correct": true
+ },
+ {
+  "mode": "maximum",
+  "true_label": "SSH-Patator",
+  "predicted": "SSH-Patator",
+  "confidence": 0.956,
+  "acted": true,
+  "banned": true,
+  "correct": true
+ },
+ {
+  "mode": "maximum",
+  "true_label": "SSH-Patator",
+  "predicted": "SSH-Patator",
+  "confidence": 1,
+  "acted": true,
+  "banned": true,
+  "correct": true
+ },
+ {
+  "mode": "maximum",
+  "true_label": "DoS GoldenEye",
+  "predicted": "DoS GoldenEye",
+  "confidence": 0.9999,
+  "acted": true,
+  "banned": true,
+  "correct": true
+ },
+ {
+  "mode": "maximum",
+  "true_label": "DoS GoldenEye",
+  "predicted": "DoS GoldenEye",
+  "confidence": 1,
+  "acted": true,
+  "banned": true,
+  "correct": true
+ },
+ {
+  "mode": "maximum",
+  "true_label": "DoS Hulk",
+  "predicted": "BENIGN",
+  "confidence": 0.6524,
+  "acted": false,
+  "banned": false,
+  "correct": false
+ },
+ {
+  "mode": "maximum",
+  "true_label": "DoS Hulk",
+  "predicted": "BENIGN",
+  "confidence": 0.7411,
+  "acted": false,
+  "banned": false,
+  "correct": false
+ },
+ {
+  "mode": "maximum",
+  "true_label": "DoS Slowhttptest",
+  "predicted": "DoS Slowhttptest",
+  "confidence": 1,
+  "acted": true,
+  "banned": true,
+  "correct": true
+ },
+ {
+  "mode": "maximum",
+  "true_label": "DoS Slowhttptest",
+  "predicted": "DoS Slowhttptest",
+  "confidence": 0.978,
+  "acted": true,
+  "banned": true,
+  "correct": true
+ },
+ {
+  "mode": "maximum",
+  "true_label": "DoS slowloris",
+  "predicted": "DoS slowloris",
+  "confidence": 1,
+  "acted": true,
+  "banned": true,
+  "correct": true
+ },
+ {
+  "mode": "maximum",
+  "true_label": "DoS slowloris",
+  "predicted": "DoS slowloris",
+  "confidence": 0.9933,
+  "acted": true,
+  "banned": true,
+  "correct": true
+ },
+ {
+  "mode": "maximum",
+  "true_label": "Heartbleed",
+  "predicted": "Heartbleed",
+  "confidence": 0.6,
+  "acted": true,
+  "banned": true,
+  "correct": true
+ },
+ {
+  "mode": "maximum",
+  "true_label": "Heartbleed",
+  "predicted": "Heartbleed",
+  "confidence": 0.62,
+  "acted": true,
+  "banned": true,
+  "correct": true
+ }
+]

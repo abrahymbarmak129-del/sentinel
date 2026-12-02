@@ -1,0 +1,243 @@
+{
+ "results": [
+  {
+   "mode": "normal",
+   "test": "legit search",
+   "expected": 200,
+   "got": 200,
+   "pass": true
+  },
+  {
+   "mode": "normal",
+   "test": "legit item",
+   "expected": 200,
+   "got": 200,
+   "pass": true
+  },
+  {
+   "mode": "normal",
+   "test": "legit login (right password)",
+   "expected": 200,
+   "got": 200,
+   "pass": true
+  },
+  {
+   "mode": "normal",
+   "test": "SQLi tautology",
+   "expected": 403,
+   "got": 403,
+   "pass": true
+  },
+  {
+   "mode": "normal",
+   "test": "SQLi UNION SELECT",
+   "expected": 403,
+   "got": 403,
+   "pass": true
+  },
+  {
+   "mode": "normal",
+   "test": "SQLi in POST body",
+   "expected": 403,
+   "got": 403,
+   "pass": true
+  },
+  {
+   "mode": "normal",
+   "test": "SQLi double-URL-encoded",
+   "expected": 403,
+   "got": 403,
+   "pass": true
+  },
+  {
+   "mode": "normal",
+   "test": "XSS <script>",
+   "expected": 403,
+   "got": 403,
+   "pass": true
+  },
+  {
+   "mode": "normal",
+   "test": "XSS onerror img",
+   "expected": 403,
+   "got": 403,
+   "pass": true
+  },
+  {
+   "mode": "normal",
+   "test": "path traversal",
+   "expected": 403,
+   "got": 403,
+   "pass": true
+  },
+  {
+   "mode": "normal",
+   "test": "scanner UA (sqlmap) is only monitored in normal",
+   "expected": 200,
+   "got": 200,
+   "pass": true
+  },
+  {
+   "mode": "normal",
+   "test": "brute force ends in 403 ban",
+   "expected": 403,
+   "got": 403,
+   "pass": true
+  },
+  {
+   "mode": "normal",
+   "test": "banned IP now blocked even with right password",
+   "expected": 403,
+   "got": 403,
+   "pass": true
+  },
+  {
+   "mode": "normal",
+   "test": "other IP unaffected",
+   "expected": 200,
+   "got": 200,
+   "pass": true
+  },
+  {
+   "mode": "normal",
+   "test": "harmless apostrophe name allowed in normal",
+   "expected": 200,
+   "got": 200,
+   "pass": true
+  },
+  {
+   "mode": "maximum",
+   "test": "legit search",
+   "expected": 200,
+   "got": 200,
+   "pass": true
+  },
+  {
+   "mode": "maximum",
+   "test": "legit item",
+   "expected": 200,
+   "got": 200,
+   "pass": true
+  },
+  {
+   "mode": "maximum",
+   "test": "legit login (right password)",
+   "expected": 200,
+   "got": 200,
+   "pass": true
+  },
+  {
+   "mode": "maximum",
+   "test": "SQLi tautology",
+   "expected": 403,
+   "got": 403,
+   "pass": true
+  },
+  {
+   "mode": "maximum",
+   "test": "SQLi UNION SELECT",
+   "expected": 403,
+   "got": 403,
+   "pass": true
+  },
+  {
+   "mode": "maximum",
+   "test": "SQLi in POST body",
+   "expected": 403,
+   "got": 403,
+   "pass": true
+  },
+  {
+   "mode": "maximum",
+   "test": "SQLi double-URL-encoded",
+   "expected": 403,
+   "got": 403,
+   "pass": true
+  },
+  {
+   "mode": "maximum",
+   "test": "XSS <script>",
+   "expected": 403,
+   "got": 403,
+   "pass": true
+  },
+  {
+   "mode": "maximum",
+   "test": "XSS onerror img",
+   "expected": 403,
+   "got": 403,
+   "pass": true
+  },
+  {
+   "mode": "maximum",
+   "test": "path traversal",
+   "expected": 403,
+   "got": 403,
+   "pass": true
+  },
+  {
+   "mode": "maximum",
+   "test": "scanner UA (sqlmap) blocked in max",
+   "expected": 403,
+   "got": 403,
+   "pass": true
+  },
+  {
+   "mode": "maximum",
+   "test": "brute force ends in 403 ban",
+   "expected": 403,
+   "got": 403,
+   "pass": true
+  },
+  {
+   "mode": "maximum",
+   "test": "banned IP now blocked even with right password",
+   "expected": 403,
+   "got": 403,
+   "pass": true
+  },
+  {
+   "mode": "maximum",
+   "test": "other IP unaffected",
+   "expected": 200,
+   "got": 200,
+   "pass": true
+  },
+  {
+   "mode": "maximum",
+   "test": "harmless apostrophe name (strict mode false positive)",
+   "expected": 403,
+   "got": 403,
+   "pass": true
+  },
+  {
+   "mode": "emergency",
+   "test": "legit request while shut down",
+   "expected": 503,
+   "got": 503,
+   "pass": true
+  },
+  {
+   "mode": "emergency",
+   "test": "attack while shut down",
+   "expected": 503,
+   "got": 503,
+   "pass": true
+  },
+  {
+   "mode": "normal",
+   "test": "after restore: legit request",
+   "expected": 200,
+   "got": 200,
+   "pass": true
+  }
+ ],
+ "stats": {
+  "total": 47,
+  "allowed": 19,
+  "blocked": 26,
+  "monitored": 1,
+  "emergency_rejected": 2,
+  "ip_bans": 46
+ }
+}

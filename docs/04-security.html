@@ -1,0 +1,44 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><link rel="stylesheet" href="style.css"><title>Sentinel - أدوات الحماية</title></head><body>
+<h1>الجزء الرابع: أدوات الحماية (WAF + Firewall + Database Security)</h1>
+
+<h2>الفكرة ببساطة</h2>
+<p>دي عضلات المشروع. بوابة حماية (<span class="en">Defense Gateway</span>) بتقف قدام التطبيق المحمي: أي طلب بيعدّي عليها الأول. فيها حاجتين: <span class="en">WAF</span> (جدار ناري لتطبيقات الويب، بيفحص محتوى الطلب نفسه بقواعد) و<span class="en">Firewall</span> (بيتحكم في عناوين الـ <span class="en">IP</span>: حد أقصى للطلبات، وحظر مؤقت للمهاجمين).</p>
+
+<h2>أوضاع التشغيل الثلاثة (Modes)</h2>
+<table>
+<tr><th>الوضع</th><th>بالإنجليزي</th><th>بيحصل إيه</th></tr>
+<tr><td>عادي</td><td><span class="en">Normal</span></td><td>مراقبة + حظر الواضح بس (حد القواعد 70 نقطة، 120 طلب/دقيقة، 5 محاولات دخول فاشلة قبل الحظر)</td></tr>
+<tr><td>أقصى حماية</td><td><span class="en">Max Protection</span></td><td>أشد حاجة في كل بند (حد 30 نقطة، 30 طلب/دقيقة، 3 محاولات، حظر تلقائي بعد أول اكتشاف، طرق <span class="en">HTTP</span> مسموحة محددة)</td></tr>
+<tr><td>طوارئ</td><td><span class="en">Emergency</span></td><td>قفل كامل: التطبيق المحمي بيرفض أي طلب برسالة 503 لحد ما الوضع يتغير</td></tr>
+</table>
+<p>التبديل بين الأوضاع بيتم من لوحة التحكم أو من واجهة تحكم محمية برمز (<span class="en">Control API</span>)، وبيتسجّل في سجل الأحداث مع مين غيّر وبأي صلاحية.</p>
+
+<h2>أمثلة من قواعد الـ WAF (waf.js)</h2>
+<pre>
+{ id: 'SQLI-001', name: 'SQL tautology', score: 90, attack: 'sqli',
+  re: /(\bor\b|\band\b)\s+[\w'"]+\s*=\s*[\w'"]+/i },
+{ id: 'SQLI-002', name: 'UNION SELECT', score: 95, attack: 'sqli',
+  re: /union[\s\/\*]+(all[\s\/\*]+)?select/i },
+{ id: 'XSS-001', name: 'script tag', score: 85, attack: 'xss',
+  re: /<\s*script[\s>]/i },
+{ id: 'XSS-002', name: 'event handler', score: 70, attack: 'xss',
+  re: /on\w+\s*=\s*['"]?[^'"]*alert|javascript:/i },
+{ id: 'PATH-001', name: 'path traversal', score: 80, attack: 'path_traversal',
+  re: /\.\.[\/\\]/ },
+</pre>
+<p>كل قاعدة ليها درجة خطورة (<span class="en">score</span>)، ومجموع الدرجات هو اللي بيقارن بحد الوضع الحالي. فكرة "الوضع العادي يراقب" معناها: طلب مشبوه درجته 60 مثلًا في الوضع العادي <b>بيتسجّل بس</b> (<span class="en">monitored</span>) ومبيتحظرش، أما في أقصى حماية بيتحظر. وده اللي ظهر فعلًا في الاختبارات الحقيقية: ماسح <span class="en">sqlmap</span> (درجته 60) في الوضع العادي بيتراقب بس، وفي أقصى حماية بيتحظر.</p>
+
+<h2>نتائج الاختبار الحقيقية</h2>
+<div class="real">
+<b>33/33 اختبار هجوم نجح</b> (حقن <span class="en">SQL</span>، <span class="en">XSS</span>، تخمين باسورد <span class="en">Brute Force</span>، تجاوز مسارات، أوامر نظام، فيض طلبات <span class="en">Rate Limit</span>) على الأوضاع الثلاثة، وكل قرار حظر مثبت من رد فعلي <span class="en">HTTP 403/429/503</span> من البوابة. مفيش أي "حظر" اتكتب في التقرير من غير ما يكون السيرفر رد فعلًا بالحظر.
+</div>
+
+<h2>أمن قاعدة البيانات (Supabase / PostgreSQL)</h2>
+<p>اتعمل مراجعة أمنية للـ <span class="en">migrations</span> على نسخة محلية من قاعدة البيانات، واتلاقى واتصلح:</p>
+<p>
+1) <b>ثغرة تصعيد صلاحيات:</b> قبل التصليح، أي مستخدم مسجل كان يقدر يعمل <span class="en">INSERT</span> لبروفايله بدور <span class="en">admin</span>. بعد التصليح (<span class="en">RLS policies + triggers</span>): ممنوع، واتأكدنا بالاختبار إنه بيرفض.
+2) <b>مشكلة recursion</b> في سياسة قراءة البروفايلات اتصلحت.
+3) <b>مدخل كتابة الأحداث (<span class="en">ingest</span>):</b> بقى مقصور على <span class="en">service_role</span> بس، وقيم الثقة فوق 1 بترفض بـ <span class="en">CHECK constraint</span>.
+4) <b>أدمن واحد بس:</b> قاعدة في القاعدة (<span class="en">trigger</span>) بتضمن إن بريد المالك هو الأدمن الوحيد ومحدش يقدر ياخد الدور ده ولا يشيله منه — حتى لو حد عنده <span class="en">service_role</span> حاول. (اتختبرت: المحاولة بترجع خطأ.)</p>
+<div class="note">كل التعديلات دي في ملفات <span class="en">migrations</span> جاهزة، ومش هتتطبق على القاعدة الحية غير بعد موافقة المالك ووصوله لحساب <span class="en">Supabase</span>.</div>
+</body></html>

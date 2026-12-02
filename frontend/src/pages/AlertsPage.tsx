@@ -1,0 +1,183 @@
+import { useState, useMemo } from 'react';
+import { Bell, Filter, CheckCheck, AlertTriangle, Info, ShieldAlert } from 'lucide-react';
+import { SectionHeader } from '@/components/SectionHeader';
+import { LoadingState, EmptyState } from '@/components/States';
+import { NotificationLevelBadge } from '@/components/Badges';
+import { useNotifications } from '@/hooks/useData';
+import { supabase } from '@/lib/supabase';
+import { useAuth } from '@/context/AuthContext';
+import { formatDateTime, timeAgo } from '@/lib/format';
+import type { NotificationLevel } from '@/types';
+
+const LEVELS: (NotificationLevel | 'all')[] = ['all', 'critical', 'warning', 'info'];
+
+export function AlertsPage() {
+  const { profile } = useAuth();
+  const canManage = profile?.role === 'admin' || profile?.role === 'analyst';
+  const { data: notifications, loading, refetch } = useNotifications(100);
+  const [levelFilter, setLevelFilter] = useState<NotificationLevel | 'all'>('all');
+  const [showUnread, setShowUnread] = useState(false);
+
+  const filtered = useMemo(() => {
+    return notifications.filter((n) => {
+      if (levelFilter !== 'all' && n.level !== levelFilter) return false;
+      if (showUnread && n.is_read) return false;
+      return true;
+    });
+  }, [notifications, levelFilter, showUnread]);
+
+  const unreadCount = notifications.filter((n) => !n.is_read).length;
+  const criticalCount = notifications.filter((n) => n.level === 'critical' && !n.is_read).length;
+
+  async function markAsRead(id: string) {
+    const { error } = await supabase.from('notifications').update({ is_read: true }).eq('id', id);
+    if (!error) refetch();
+  }
+
+  async function markAllRead() {
+    const unreadIds = notifications.filter((n) => !n.is_read).map((n) => n.id);
+    if (unreadIds.length === 0) return;
+    const { error } = await supabase
+      .from('notifications')
+      .update({ is_read: true })
+      .in('id', unreadIds);
+    if (!error) refetch();
+  }
+
+  const levelIcon = (level: NotificationLevel) => {
+    switch (level) {
+      case 'critical': return <AlertTriangle size={16} className="text-critical" />;
+      case 'warning': return <AlertTriangle size={16} className="text-warning" />;
+      case 'info': return <Info size={16} className="text-primary" />;
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      <SectionHeader
+        title="Alerts & Notifications"
+        description="Real-time alerts, notification history, and incident updates"
+        icon={<Bell size={20} />}
+        actions={
+          canManage && unreadCount > 0 && (
+            <button onClick={markAllRead} className="btn-ghost">
+              <CheckCheck size={16} />
+              Mark all read
+            </button>
+          )
+        }
+      />
+
+      {/* Quick stats */}
+      <div className="grid grid-cols-3 gap-4">
+        <div className="card p-4">
+          <span className="text-xs text-[#8b9bb4] uppercase tracking-wider">Total</span>
+          <p className="text-xl font-bold font-mono text-[#e6edf5] mt-1">{notifications.length}</p>
+        </div>
+        <div className="card p-4">
+          <span className="text-xs text-[#8b9bb4] uppercase tracking-wider">Unread</span>
+          <p className="text-xl font-bold font-mono text-warning mt-1">{unreadCount}</p>
+        </div>
+        <div className="card p-4">
+          <span className="text-xs text-[#8b9bb4] uppercase tracking-wider">Critical unread</span>
+          <p className="text-xl font-bold font-mono text-critical mt-1">{criticalCount}</p>
+        </div>
+      </div>
+
+      {/* Filters */}
+      <div className="card p-4">
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+          <div className="flex items-center gap-2 text-sm text-[#8b9bb4]">
+            <Filter size={16} />
+            <span>Filter</span>
+          </div>
+          <select
+            value={levelFilter}
+            onChange={(e) => setLevelFilter(e.target.value as NotificationLevel | 'all')}
+            className="input-field sm:w-40"
+          >
+            {LEVELS.map((l) => (
+              <option key={l} value={l}>{l === 'all' ? 'All levels' : l}</option>
+            ))}
+          </select>
+          <label className="flex items-center gap-2 text-sm text-[#8b9bb4] cursor-pointer">
+            <input
+              type="checkbox"
+              checked={showUnread}
+              onChange={(e) => setShowUnread(e.target.checked)}
+              className="accent-primary"
+            />
+            Unread only
+          </label>
+        </div>
+      </div>
+
+      {/* Notifications list */}
+      <div className="card p-5">
+        {loading ? (
+          <LoadingState message="Loading notifications..." />
+        ) : filtered.length === 0 ? (
+          <EmptyState
+            icon={<Bell size={24} />}
+            title="No notifications"
+            description="Alerts and notifications will appear here when security events trigger them. Notifications are generated by the platform when critical events are detected, automated responses are executed, or hardware alerts are raised."
+          />
+        ) : (
+          <div className="flex flex-col gap-2">
+            {filtered.map((n) => (
+              <div
+                key={n.id}
+                className={`flex items-start gap-3 p-3 rounded-lg border transition-colors ${
+                  n.is_read
+                    ? 'bg-base/20 border-border-subtle'
+                    : n.level === 'critical'
+                    ? 'bg-critical/5 border-critical/20'
+                    : 'bg-base/40 border-border-subtle'
+                }`}
+              >
+                <div className="flex-shrink-0 mt-0.5">
+                  {levelIcon(n.level)}
+                </div>
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-2 flex-wrap mb-0.5">
+                    <span className="text-sm font-medium text-[#e6edf5]">{n.title}</span>
+                    <NotificationLevelBadge level={n.level} />
+                    {!n.is_read && (
+                      <span className="w-1.5 h-1.5 rounded-full bg-primary glow-dot" />
+                    )}
+                  </div>
+                  {n.message && <p className="text-xs text-[#8b9bb4]">{n.message}</p>}
+                  <p className="text-[10px] text-[#5a6a82] mt-1 font-mono">{formatDateTime(n.created_at)} • {timeAgo(n.created_at)}</p>
+                </div>
+                {canManage && !n.is_read && (
+                  <button
+                    onClick={() => markAsRead(n.id)}
+                    className="text-xs text-primary hover:underline flex-shrink-0"
+                  >
+                    Mark read
+                  </button>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Info note */}
+      <div className="card p-5 border-primary/20">
+        <div className="flex items-start gap-3">
+          <ShieldAlert size={20} className="text-primary flex-shrink-0 mt-0.5" />
+          <div>
+            <h4 className="text-sm font-semibold text-[#e6edf5]">About Notifications</h4>
+            <p className="text-xs text-[#8b9bb4] mt-1 leading-relaxed">
+              Notifications are generated automatically by the platform when security events meet alert
+              thresholds, when the automation engine executes responses, or when ESP32 hardware raises
+              physical security alerts. They are not fabricated — empty states indicate no triggering
+              events have occurred yet.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

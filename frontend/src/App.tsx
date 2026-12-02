@@ -1,0 +1,49 @@
+import { useState } from 'react';
+import { AuthProvider, useAuth } from '@/context/AuthContext';
+import { AuthPage } from '@/pages/AuthPage';
+import { AppShell, type PageId } from '@/components/AppShell';
+import { DashboardPage } from '@/pages/DashboardPage';
+import { CyberPage } from '@/pages/CyberPage';
+import { AiPage } from '@/pages/AiPage';
+import { WafPage } from '@/pages/WafPage';
+import { PhysicalPage } from '@/pages/PhysicalPage';
+import { DefensePage } from '@/pages/DefensePage';
+import { AlertsPage } from '@/pages/AlertsPage';
+import { LoadingState } from '@/components/States';
+
+function AppContent() {
+  const { session, loading } = useAuth();
+  const [page, setPage] = useState<PageId>('dashboard');
+
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <LoadingState message="Initializing security platform..." />
+      </div>
+    );
+  }
+
+  if (!session) {
+    return <AuthPage />;
+  }
+
+  return (
+    <AppShell currentPage={page} onNavigate={setPage}>
+      {page === 'dashboard' && <DashboardPage onNavigate={setPage} />}
+      {page === 'cyber' && <CyberPage />}
+      {page === 'ai' && <AiPage />}
+      {page === 'waf' && <WafPage />}
+      {page === 'physical' && <PhysicalPage />}
+      {page === 'defense' && <DefensePage />}
+      {page === 'alerts' && <AlertsPage />}
+    </AppShell>
+  );
+}
+
+export default function App() {
+  return (
+    <AuthProvider>
+      <AppContent />
+    </AuthProvider>
+  );
+}

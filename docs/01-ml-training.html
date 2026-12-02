@@ -1,0 +1,76 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><link rel="stylesheet" href="style.css"><title>Sentinel - تدريب نموذج الذكاء الاصطناعي</title></head><body>
+<h1>الجزء الأول: تدريب نموذج كشف الهجمات (Machine Learning Model)</h1>
+
+<h2>الفكرة ببساطة</h2>
+<p>عندنا نموذج ذكاء اصطناعي (<span class="en">Machine Learning Model</span>) شغلته إنه يبص على أي اتصال شبكة (<span class="en">Network Flow</span>) ويقرر: ده اتصال عادي (<span class="en">BENIGN</span>) ولا هجوم؟ ولو هجوم، نوعه إيه (مثلًا <span class="en">DoS</span> أو <span class="en">PortScan</span>).</p>
+<p>النموذج مش بيقرأ نصوص ولا بيفهم لغة. كل اتصال بيتحوّل لـ <b>70 رقم</b> (مثل: مدة الاتصال، عدد الحزم، حجم البيانات في الثانية). الأرقام دي اسمها <span class="en">Flow Features</span> وهي نفس الأرقام اللي بيطلعها برنامج معروف اسمه <span class="en">CICFlowMeter</span>. النموذج اتدرّب إنه يربط شكل الأرقام دي بنوع الهجوم.</p>
+<div class="note">مهم: النموذج ده مسؤول عن هجمات الشبكة بس. الهجمات اللي جوه طلبات الويب نفسها (زي <span class="en">SQL Injection</span> و <span class="en">XSS</span>) بيمسكها جدار الحماية <span class="en">WAF</span> بالقواعد، ومش شغل النموذج ده. التقسيمة دي مقصودة ومكتوبة في التصميم.</div>
+
+<h2>البيانات اللي اتدرب عليها (Dataset)</h2>
+<p>استخدمنا مجموعة بيانات عامة ومعروفة عالميًا اسمها <span class="en">CIC-IDS2017</span> من المعهد الكندي للأمن السيبراني. دي بيانات حقيقية مسجلة من شبكة فعلية فيها ترافيك عادي و14 نوع هجوم. حجم البيانات بعد التحميل: حوالي <b>2.5 مليون اتصال</b>.</p>
+
+<h2>خطوات التجهيز (Preprocessing)</h2>
+<p>قبل التدريب عملنا تنضيف للبيانات، ودي خطوة أساسية في أي مشروع <span class="en">ML</span>:</p>
+<p>
+1) شلنا المسافات الزيادة من أسماء الأعمدة.
+2) القيم اللانهاية (<span class="en">inf</span>) حولناها لقيم فاضية وبعدين مليناها بالوسيط (<span class="en">Median</span>).
+3) شلنا الصفوف المكررة.
+4) شلنا أي عمود ثابت (كل قيمه زي بعضها) لأنه مفيش منه معلومة.
+5) النتيجة: 70 خاصية رقمية (<span class="en">Features</span>) و15 تصنيف (<span class="en">Classes</span>).</p>
+
+<h2>التقسيم والتدريب (Split &amp; Training)</h2>
+<p>قسمنا البيانات 80% تدريب و20% اختبار بطريقة <span class="en">Stratified Split</span>، يعني كل نوع هجوم بياخد نفس نسبته في الجزأين، عشان الأنواع النادرة متضيعش. وبعدين قلّصنا جزء التدريب لـ <b>400,000 صف</b> عشان يناسب موارد <span class="en">Google Colab</span> المجانية، لكن <b>جزء الاختبار ماتلمسش</b>: فضل 504,473 صف كاملين، وده اللي يخلي نتيجة التقييم صادقة.</p>
+<p>النموذج نفسه: <span class="en">RandomForestClassifier</span> بعدد 300 شجرة قرار (<span class="en">Decision Trees</span>)، مع <span class="en">class_weight='balanced_subsample'</span> عشان الهجمات النادرة تاخد وزنها، جوه <span class="en">Pipeline</span> فيه تعويض القيم الفاضية وفلتر التباين.</p>
+
+<h2>النتائج الحقيقية (Real Results)</h2>
+<div class="real">الأرقام دي نتيجة تشغيل فعلي على جزء الاختبار الكامل (504,473 صف)، مش أرقام تقريبية:
+<table>
+<tr><th>المقياس <span class="en">Metric</span></th><th>القيمة</th><th>معناها</th></tr>
+<tr><td><span class="en">Accuracy</span></td><td><b>99.84%</b></td><td>نسبة الإجابات الصح إجمالًا</td></tr>
+<tr><td><span class="en">Balanced Accuracy</span></td><td><b>79.1%</b></td><td>متوسط الدقة على كل نوع لوحده، ودي الأمانة العلمية لأنها بتديني وزن الأنواع النادرة</td></tr>
+</table>
+وفي اختبار تشغيل المنصة نفسها (مش النموذج لوحده): 23 من 30 عينة اتصال اتصنفت صح في كل وضع، و<b>صفر</b> اتصال عادي اتحظر غلط.</div>
+<p class="small">ليه الفرق بين الرقمين؟ لأن معظم البيانات <span class="en">BENIGN</span> وهجمات قليلة جدًا، فالـ <span class="en">Accuracy</span> بتبان عالية حتى لو النموذج ضعيف في الأنواع النادرة. عشان كده بنعرض <span class="en">Balanced Accuracy</span> دايمًا جنبها.</p>
+
+<h2>الكود الكامل للتدريب (Full Training Code)</h2>
+<p>الكود ده موجود بنفس الشكل في نوت بوك <span class="en">Colab</span> النضيفة (Sentinel_Model_Training.ipynb):</p>
+<pre>
+from sklearn.model_selection import train_test_split
+from sklearn.pipeline import Pipeline
+from sklearn.impute import SimpleImputer
+from sklearn.feature_selection import VarianceThreshold
+from sklearn.ensemble import RandomForestClassifier
+
+# 80/20 stratified split: every attack class keeps its share in both parts
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y, test_size=0.20, random_state=42, stratify=y)
+
+# Cap training rows (stratified) to fit free Colab; test set stays untouched
+CAP = 400_000
+if len(X_train) > CAP:
+    X_train, _, y_train, _ = train_test_split(
+        X_train, y_train, train_size=CAP, random_state=42, stratify=y_train)
+
+model = Pipeline([
+    ('imputer', SimpleImputer(strategy='median')),   # fill missing values
+    ('variance', VarianceThreshold()),               # drop constant columns
+    ('classifier', RandomForestClassifier(
+        n_estimators=300, min_samples_leaf=2,
+        class_weight='balanced_subsample', random_state=42, n_jobs=-1)),
+])
+model.fit(X_train, y_train)
+
+pred = model.predict(X_test)
+print('Accuracy:', accuracy_score(y_test, pred))                  # 0.9984
+print('Balanced accuracy:', balanced_accuracy_score(y_test, pred)) # 0.791
+
+# Save model + feature order + metrics for the platform
+joblib.dump(model, OUT + 'cybersecurity_model.joblib', compress=3)
+json.dump({'features': list(X.columns), 'classes': [...],
+           'accuracy': float(acc), 'balanced_accuracy': float(bacc)},
+          open(OUT + 'metadata.json', 'w'), indent=4)
+</pre>
+
+<h2>إزاي المنصة بتستخدم النموذج؟</h2>
+<p>في التشغيل، خدمة صغيرة بلغة <span class="en">Python</span> اسمها <span class="en">classifier_service</span> بتحمّل الملف <span class="en">cybersecurity_model.joblib</span> وتفتح منفذ <span class="en">HTTP</span>. أي حساس (دلوقتي <span class="en">stub</span> بيعيد تشغيل عينات حقيقية، وبعد كده <span class="en">ESP32</span> / <span class="en">CICFlowMeter</span>) يبعت الـ 70 رقم، فالخدمة ترجع نوع الهجوم ونسبة الثقة (<span class="en">Confidence</span>). لو الثقة عدّت حد الوضع الحالي (90% في الوضع العادي، 50% في وضع أقصى حماية)، القرار بيكمل لباقي خط المعالجة: تحليل <span class="en">LLM</span> ← أتمتة <span class="en">n8n</span> ← حظر في الجدار الناري.</p>
+</body></html>
