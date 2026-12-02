@@ -1,3 +1,0 @@
-[functions.ingest]
-verify_jwt = false
-entrypoint = "./functions/ingest/index.ts"
