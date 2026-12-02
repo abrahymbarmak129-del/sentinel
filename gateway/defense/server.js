@@ -34,7 +34,12 @@ function log(ev) {
   state.events.unshift(e); state.events.length = Math.min(state.events.length, 500);
   try { fs.appendFileSync(LOG, JSON.stringify(e) + '\n'); } catch {}
   if (INGEST_URL && ev.kind === 'waf' && ev.action) {
-    fetch(INGEST_URL + '/waf-event', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + INGEST_TOKEN }, body: JSON.stringify({ request_method: ev.method, request_path: String(ev.path ?? '').slice(0, 500), source_ip: ev.ip, rule_name: ev.rule, action_taken: ev.action === 'banned' ? 'blocked' : ev.action, severity: ev.score >= 90 ? 'critical' : ev.score >= 60 ? 'high' : 'medium' }) }).catch(() => {});
+    const sev = ev.score >= 90 ? 'critical' : ev.score >= 60 ? 'high' : 'medium';
+    const hdrs = { 'content-type': 'application/json', authorization: 'Bearer ' + INGEST_TOKEN };
+    const path = String(ev.path ?? '').slice(0, 500);
+    fetch(INGEST_URL + '/waf-event', { method: 'POST', headers: hdrs, body: JSON.stringify({ request_method: ev.method, request_path: path, source_ip: ev.ip, rule_name: ev.rule, action_taken: ev.action === 'banned' ? 'blocked' : ev.action, severity: sev }) }).catch(() => {});
+    const cat = /^SQLI/i.test(ev.rule || '') ? 'sql_injection' : 'other';
+    fetch(INGEST_URL + '/security-event', { method: 'POST', headers: hdrs, body: JSON.stringify({ source: 'sentinel_waf', attack_category: cat, severity: sev, source_ip: ev.ip, target_resource: path, description: 'WAF block: ' + (ev.rule || 'unknown rule'), raw_payload: { method: ev.method, action: ev.action, rule: ev.rule } }) }).catch(() => {});
   }
   return e;
 }
