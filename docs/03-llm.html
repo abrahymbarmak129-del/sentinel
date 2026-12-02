@@ -16,6 +16,7 @@
 
 <h2>إزاي بيتم النداء؟</h2>
 <p>الخدمة <span class="en">analyst.js</span> بتبعت وصف الاكتشاف لأي واجهة متوافقة مع <span class="en">OpenAI API</span> (مفتاح مجاني يكفي) وتطلب رد بصيغة <span class="en">JSON</span> فيها <span class="en">summary</span> و <span class="en">severity</span> و <span class="en">recommended_action</span>. لو مفيش مفتاح متوفر، الخدمة بترجع تحليل قالب (<span class="en">Template</span>) واضح وصادق، ومكتوب في كل سجل إن المصدر <span class="en">template</span> مش <span class="en">llm</span> — وده التزام المشروع إن مفيش نتيجة بتتدّعى إنها من نموذج وهي مش كده.</p>
+<p>في النسخة المنشورة (الديمو المستضاف) الخطوة دي شغالة فعلًا بنموذج حقيقي: مفتاح مجاني من <span class="en">Google AI Studio (Gemini)</span> — من غير أي بطاقة دفع — والنموذج <span class="en">gemini-3.1-flash-lite</span>. المفتاح متخزن كمتغير بيئة سري عند المضيف ومش موجود في المستودع نهائيًا. لو الخدمة وقعت أو المفتاح اتشال، التحليل بيرجع تلقائيًا للقالب المحلي، وكل سجل بين المصدر الحقيقي صراحة.</p>
 
 <h2>الكود (analyst.js)</h2>
 <pre>

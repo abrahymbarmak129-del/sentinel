@@ -18,7 +18,7 @@ and a defense-control dashboard. Built free-tier and local-first.
 - End-to-end: attack -> WAF 403 -> event row in Supabase -> visible on dashboard.
 
 ## Honest labels
-- The LLM analyst step is a template unless `LLM_API_KEY` is set.
+- The LLM analyst step calls a real LLM through any OpenAI-compatible endpoint when `LLM_API_KEY`, `LLM_API_URL` and `LLM_MODEL` are set. The hosted demo runs on a free-tier Google AI Studio (Gemini) key, model `gemini-3.1-flash-lite`. With no key, or if the API call fails, it falls back to an offline template and every record is honestly labelled `source: "template"` vs `source: "llm"`.
 - The n8n step is a local intake unless `N8N_WEBHOOK_URL` is set.
 - Hardware stages (ESP32) are verified only where noted in docs; no invented pins.
 
