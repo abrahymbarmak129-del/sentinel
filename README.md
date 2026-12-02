@@ -1,4 +1,4 @@
-# Sentinel - Graduation Cybersecurity Defense Platform
+# Sentinel - Cybersecurity Defense Platform (course project)
 
 By Ibrahim Essam.
 
