@@ -17,7 +17,13 @@
         -304,
         128
       ],
-      "webhookId": "f40b4309-c4f1-417b-8f4f-1aad515be2bd"
+      "webhookId": "f40b4309-c4f1-417b-8f4f-1aad515be2bd",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "sentinel-intake-token",
+          "name": "Sentinel intake token"
+        }
+      }
     },
     {
       "parameters": {
@@ -65,7 +71,13 @@
       "position": [
         288,
         128
-      ]
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "sentinel-service-role",
+          "name": "Supabase service_role (Sentinel)"
+        }
+      }
     },
     {
       "parameters": {
@@ -86,7 +98,7 @@
     },
     {
       "parameters": {
-        "content": "**1. Receive Recommendation**\nWebhook (POST). Receives the AI Agent's recommendation as JSON. Protected by a Header Auth token (X-Sentinel-Intake).",
+        "content": "**1. Receive Recommendation**\nWebhook (POST). Receives the AI Agent's recommendation as JSON. Protected by Header Auth (header `X-Sentinel-Intake`) using the n8n credential named **Sentinel intake token**.",
         "height": 180
       },
       "id": "8e2b84bb-e5c0-4b11-910e-35bc55fb3144",
@@ -114,7 +126,7 @@
     },
     {
       "parameters": {
-        "content": "**3. Create Pending Sentinel Record**\nHTTP Request to the Sentinel backend (Supabase Edge Function /ingest/automated-response). Uses a Header Auth credential (Bearer key kept in n8n, never in code).",
+        "content": "**3. Create Pending Sentinel Record**\nHTTP Request to the Sentinel backend (Supabase Edge Function /ingest/automated-response). Uses the n8n credential named **Supabase service_role (Sentinel)** (header `Authorization: Bearer <service_role key>`). The key lives in n8n's encrypted credential store, never in this file or in a node field.",
         "height": 180,
         "width": 260
       },
@@ -140,6 +152,22 @@
         544,
         -96
       ]
+    },
+    {
+      "parameters": {
+        "content": "### Before you activate this workflow\nTwo credentials must exist in THIS n8n instance (Credentials -> Create Credential -> Header Auth):\n\n**1. `Sentinel intake token`** - Name: `X-Sentinel-Intake`, Value: the same token you put in the gateway's `N8N_INTAKE_TOKEN`.\n\n**2. `Supabase service_role (Sentinel)`** - Name: `Authorization`, Value: `Bearer <service_role key>`.\n\nBackend: `https://dxvzkmrxzuouzadqppor.supabase.co/functions/v1/ingest/automated-response`\n\nThis workflow only ever writes a row with status `pending`. A human still approves in Defense Control.",
+        "height": 340,
+        "width": 900,
+        "color": 5
+      },
+      "name": "Before you activate",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -352,
+        -480
+      ],
+      "id": "b0a1c2d3-0000-4000-8000-000000000001"
     }
   ],
   "connections": {
