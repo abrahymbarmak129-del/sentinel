@@ -1,0 +1,189 @@
+{
+  "name": "Sentinel - Queue Pending Response",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "sentinel-response-intake",
+        "authentication": "headerAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "689308ef-c17b-4aac-a711-fbcc0b672f97",
+      "name": "Receive Recommendation",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -304,
+        128
+      ],
+      "webhookId": "f40b4309-c4f1-417b-8f4f-1aad515be2bd"
+    },
+    {
+      "parameters": {
+        "jsCode": "const input = $json.body ?? $json;\nconst allowed = ['block_ip','terminate_session','raise_alert','isolate_asset','notify'];\nconst uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;\nconst type = input.response_type ?? input.recommended_action;\nif (!allowed.includes(type)) throw new Error('Unsupported response_type');\nif (input.event_id && !uuid.test(input.event_id)) throw new Error('event_id must be a UUID');\nif (input.analysis_id && !uuid.test(input.analysis_id)) throw new Error('analysis_id must be a UUID');\nif (!input.event_id && !input.analysis_id && input.details?.test !== 'n8n-smoke-test') throw new Error('Provide event_id or analysis_id');\nif (input.target != null && typeof input.target !== 'string') throw new Error('target must be a string');\nif (input.details != null && (typeof input.details !== 'object' || Array.isArray(input.details))) throw new Error('details must be a JSON object');\nconst payload = {response_type:type,status:'pending',executed_by:'n8n_automation_intake'};\nif (input.event_id) payload.event_id = input.event_id;\nif (input.analysis_id) payload.analysis_id = input.analysis_id;\nif (input.target) payload.target = input.target;\nif (input.details) payload.details = input.details;\nreturn [{json:{sentinelPayload:payload}}];"
+      },
+      "id": "3a09a244-063c-4324-8236-d3d4d0522cb5",
+      "name": "Validate and Queue Safely",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -16,
+        128
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://dxvzkmrxzuouzadqppor.supabase.co/functions/v1/ingest/automated-response",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ $json.sentinelPayload }}",
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true
+            }
+          }
+        }
+      },
+      "id": "9ce162fe-7f6a-4fcb-99c9-5bcdf5489a97",
+      "name": "Create Pending Sentinel Record",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        288,
+        128
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json.body ?? $json }}",
+        "options": {
+          "responseCode": "={{ $json.statusCode ?? 201 }}"
+        }
+      },
+      "id": "685c2b96-0789-4440-a139-ba865046bbde",
+      "name": "Return Sentinel Result",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        592,
+        128
+      ]
+    },
+    {
+      "parameters": {
+        "content": "**1. Receive Recommendation**\nWebhook (POST). Receives the AI Agent's recommendation as JSON. Protected by a Header Auth token (X-Sentinel-Intake).",
+        "height": 180
+      },
+      "id": "8e2b84bb-e5c0-4b11-910e-35bc55fb3144",
+      "name": "Step 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -352,
+        -96
+      ]
+    },
+    {
+      "parameters": {
+        "content": "**2. Validate and Queue Safely**\nCode node. Allows only 5 action types, checks UUIDs, forces status = 'pending'. It never executes anything.",
+        "height": 180
+      },
+      "id": "12e6a215-b11c-4370-86d9-44fa9911f9b7",
+      "name": "Step 2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -48,
+        -96
+      ]
+    },
+    {
+      "parameters": {
+        "content": "**3. Create Pending Sentinel Record**\nHTTP Request to the Sentinel backend (Supabase Edge Function /ingest/automated-response). Uses a Header Auth credential (Bearer key kept in n8n, never in code).",
+        "height": 180,
+        "width": 260
+      },
+      "id": "e30c644a-1a78-4dfd-9af8-eb97cdbea125",
+      "name": "Step 3",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        256,
+        -96
+      ]
+    },
+    {
+      "parameters": {
+        "content": "**4. Return Sentinel Result**\nReturns the backend answer to the caller. A human must still approve the action in the dashboard (Defense Control).",
+        "height": 180
+      },
+      "id": "845d662f-4a60-4bce-9e1d-6a5798a746a7",
+      "name": "Step 4",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        544,
+        -96
+      ]
+    }
+  ],
+  "connections": {
+    "Receive Recommendation": {
+      "main": [
+        [
+          {
+            "node": "Validate and Queue Safely",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate and Queue Safely": {
+      "main": [
+        [
+          {
+            "node": "Create Pending Sentinel Record",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Pending Sentinel Record": {
+      "main": [
+        [
+          {
+            "node": "Return Sentinel Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "staticData": null,
+  "pinData": {},
+  "triggerCount": 0,
+  "meta": null,
+  "active": false
+}
