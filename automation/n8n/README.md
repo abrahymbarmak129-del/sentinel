@@ -51,6 +51,14 @@ automation\n8n\sentinel-queue-pending-response.json
 It imports **inactive** and shows two red credential warnings. That is expected: the file
 deliberately carries no keys.
 
+If n8n complains about the import itself: this file uses only built-in nodes -
+`n8n-nodes-base.webhook` v2, `n8n-nodes-base.code` v2, `n8n-nodes-base.httpRequest` v4.2,
+`n8n-nodes-base.respondToWebhook` v1.1 and four sticky notes - and all of them ship with n8n
+2.35.7, so an import error almost always means a different n8n version is running (check
+`node -v` and that the command still says `n8n@2.35.7`) or the JSON was edited by hand. Four
+nodes plus a red credential warning is the expected result; a red credential warning is not an
+import error, it is Step 4.
+
 ## Step 4 - create the two credentials
 
 Credentials -> **Create Credential** -> search `Header Auth` -> do this twice.

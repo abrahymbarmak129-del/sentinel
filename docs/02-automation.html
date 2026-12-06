@@ -3,7 +3,7 @@
 
 <h2>الفكرة ببساطة</h2>
 <p>الأتمتة هي "الموظف المنظم" في المشروع. النموذج بيكتشف الهجوم، والمساعد الذكي (<span class="en">AI Agent</span>) بيقترح الرد، لكن <b>مفيش أي إجراء خطير بيتنفذ لوحده</b>. الأتمتة بتستقبل الاقتراح، تتأكد إنه سليم وآمن، وتسجّله في حالة "في الانتظار" (<span class="en">pending</span>)، ومحدش يقدر ينفّذه غير الإنسان (الأدمن) من لوحة التحكم.</p>
-<p>اتنفذت على منصة <span class="en">n8n Cloud</span>، وهي منصة أتمتة مرئية: كل خطوة اسمها <span class="en">Node</span> والخطوات متوصلة ببعض في <span class="en">Workflow</span>.</p>
+<p>اتنفذت على نسخة <span class="en">n8n self-hosted</span> شغالة على جهازك (مجانية بالكامل، بدون حساب أو كارت)، وهي منصة أتمتة مرئية: كل خطوة اسمها <span class="en">Node</span> والخطوات متوصلة ببعض في <span class="en">Workflow</span>.</p>
 
 <h2>رسمة الـ Workflow (Diagram)</h2>
 <div class="diagram">
@@ -25,13 +25,16 @@
 <h2>كود التحقق (Validate and Queue Safely)</h2>
 <pre>
 // Allowed response types - anything else is rejected
-const ALLOWED = ['block_ip','rate_limit','alert','isolate_device','monitor'];
+const ALLOWED = ['block_ip','terminate_session','raise_alert','isolate_asset','notify'];
 const body = $json.body ?? $json;
 
 // UUID check for the event id and the analyst reference
 const isUuid = (v) => typeof v === 'string' &&
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
-if (!isUuid(body.event_id)) throw new Error('event_id must be a UUID');
+if (body.event_id && !isUuid(body.event_id)) throw new Error('event_id must be a UUID');
+if (body.analysis_id && !isUuid(body.analysis_id)) throw new Error('analysis_id must be a UUID');
+if (!body.event_id && !body.analysis_id && body.details?.test !== 'n8n-smoke-test')
+  throw new Error('Provide event_id or analysis_id');
 if (!ALLOWED.includes(body.response_type))
   throw new Error('response_type not allowed');
 
@@ -42,10 +45,10 @@ return [{ json: {
   target: String(body.target ?? '').slice(0, 100),
   details: body.details ?? {},
   status: 'pending',          // human approval happens later in the dashboard
-  created_by: 'n8n_automation'
+  executed_by: 'n8n_automation_intake'
 }}];
 </pre>
 
 <h2>ليه اخترنا n8n؟</h2>
-<p>مجاني في خطته التجريبية، مرئي (الدكتور يقدر يمشي على الـ Nodes واحدة واحدة ويفهم التدفق)، ويدعم <span class="en">Webhooks</span> و <span class="en">Credentials</span> آمنة، وممكن كمان ينتقل <span class="en">self-hosted</span> لو حبينا. ملف الـ <span class="en">workflow</span> محفوظ كـ <span class="en">JSON</span> في المشروع ويقدر يتعمله <span class="en">import</span> في أي حساب.</p>
+<p>مجاني بشكل دائم على جهازك (مش خطة تجريبية)، مرئي (الدكتور يقدر يمشي على الـ Nodes واحدة واحدة ويفهم التدفق)، ويدعم <span class="en">Webhooks</span> و <span class="en">Credentials</span> آمنة، وممكن كمان ينتقل <span class="en">self-hosted</span> لو حبينا. ملف الـ <span class="en">workflow</span> محفوظ كـ <span class="en">JSON</span> في المشروع ويقدر يتعمله <span class="en">import</span> في أي حساب.</p>
 </body></html>
