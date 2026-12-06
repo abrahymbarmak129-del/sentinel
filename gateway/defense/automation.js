@@ -20,10 +20,27 @@ export function validate(input) {
 export async function submit(req) {
   const payload = validate(req);
   const url = process.env.N8N_WEBHOOK_URL;
+  let n8nError = null;
   if (url) {
-    const r = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json', 'x-sentinel-intake': process.env.N8N_INTAKE_TOKEN ?? '' }, body: JSON.stringify(req), signal: AbortSignal.timeout(8000) });
-    return { via: 'n8n', http: r.status, payload };
+    try {
+      const r = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json', 'x-sentinel-intake': process.env.N8N_INTAKE_TOKEN ?? '' }, body: JSON.stringify(req), signal: AbortSignal.timeout(8000) });
+      if (r.ok) return { via: 'n8n', http: r.status, payload };
+      n8nError = `n8n returned HTTP ${r.status}`;
+    } catch (e) {
+      n8nError = String(e.message ?? e);
+    }
   }
-  return { via: 'local-intake', id: randomUUID(), payload };
+  // Safety net: if the n8n workflow cannot be reached, write the same pending row straight to the
+  // Sentinel ingest function. Same payload, same table, same human approval step. Only used when
+  // INGEST_URL is configured; without it nothing is written and the caller sees local-intake.
+  if (process.env.INGEST_URL) {
+    try {
+      const r = await fetch(process.env.INGEST_URL + '/automated-response', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + (process.env.INGEST_TOKEN ?? '') }, body: JSON.stringify(payload), signal: AbortSignal.timeout(8000) });
+      return { via: 'ingest-fallback', http: r.status, payload, ...(n8nError ? { n8n_error: n8nError } : {}) };
+    } catch (e) {
+      return { via: 'local-intake', id: randomUUID(), payload, error: String(e.message ?? e), ...(n8nError ? { n8n_error: n8nError } : {}) };
+    }
+  }
+  return { via: 'local-intake', id: randomUUID(), payload, ...(n8nError ? { n8n_error: n8nError } : {}) };
 }
 export const newEventId = () => randomUUID();
