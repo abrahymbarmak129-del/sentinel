@@ -21,6 +21,7 @@ import {
   useHardwareDevices,
   useSensorReadings,
   useHardwareAlerts,
+  useStationEvents,
 } from '@/hooks/useData';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/context/AuthContext';
@@ -44,6 +45,7 @@ export function PhysicalPage() {
   const { data: devices, loading: devicesLoading, refetch: refetchDevices } = useHardwareDevices();
   const { data: readings, loading: readingsLoading } = useSensorReadings(200);
   const { data: alerts, loading: alertsLoading, refetch: refetchAlerts } = useHardwareAlerts(50);
+  const { data: stationEvents, loading: stationEventsLoading } = useStationEvents(12);
 
   const [showRegister, setShowRegister] = useState(false);
   const [regForm, setRegForm] = useState({ name: '', stationIdentifier: '', description: '' });
@@ -141,6 +143,60 @@ export function PhysicalPage() {
           icon={<AlertTriangle size={20} />}
           accentColor="#f59e0b"
         />
+      </div>
+
+      {/* Events reported by the ESP32 stations (security_events with a station source) */}
+      <div className="card p-5">
+        <div className="flex items-center justify-between mb-4">
+          <h3 className="text-sm font-semibold text-[#e6edf5]">Station events</h3>
+          <span className="text-[10px] text-[#5a6a82] font-mono">
+            security_events · source station-*
+          </span>
+        </div>
+        {stationEventsLoading ? (
+          <LoadingState message="Loading station events..." />
+        ) : stationEvents.length === 0 ? (
+          <EmptyState
+            icon={<Radio size={24} />}
+            title="No station events yet"
+            description="Motion, wrong code, access granted and emergency presses from the ESP32 stations appear here as soon as a station reports one."
+          />
+        ) : (
+          <div className="flex flex-col gap-2 max-h-[420px] overflow-y-auto">
+            {stationEvents.map((ev) => {
+              const payload = (ev.raw_payload ?? {}) as Record<string, unknown>;
+              const station =
+                typeof payload.station === 'string' ? payload.station : ev.source;
+              const kind =
+                typeof payload.event === 'string' ? payload.event : null;
+              return (
+                <div
+                  key={ev.id}
+                  className="flex items-start gap-3 p-3 rounded-lg bg-base/40 border border-border-subtle"
+                >
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-2 mb-1 flex-wrap">
+                      <SeverityBadge severity={ev.severity} />
+                      <span className="text-[10px] font-mono text-[#5a6a82] border border-border-subtle rounded px-1.5 py-0.5">
+                        {station}
+                      </span>
+                      {kind && (
+                        <span className="text-[10px] font-mono text-primary">{kind}</span>
+                      )}
+                      <span className="text-[10px] text-[#5a6a82]">{ev.status}</span>
+                    </div>
+                    <p className="text-sm text-[#e6edf5]">
+                      {ev.description || ev.attack_category}
+                    </p>
+                  </div>
+                  <span className="text-[10px] text-[#5a6a82] font-mono whitespace-nowrap">
+                    {timeAgo(ev.detected_at)}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        )}
       </div>
 
       {/* Device grid */}

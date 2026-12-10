@@ -54,6 +54,36 @@ export function useSecurityEvents(limit?: number) {
   return useSupabaseQuery<SecurityEvent>('security_events', '*', 'detected_at', false, limit);
 }
 
+export function useStationEvents(limit?: number) {
+  const [data, setData] = useState<SecurityEvent[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const fetchData = useCallback(async () => {
+    setLoading(true);
+    const { data: result, error: err } = await supabase
+      .from('security_events')
+      .select('*')
+      .like('source', 'station%')
+      .order('detected_at', { ascending: false })
+      .limit(limit ?? 20);
+    if (err) {
+      setError(err.message);
+      setData([]);
+    } else {
+      setData((result as SecurityEvent[]) ?? []);
+      setError(null);
+    }
+    setLoading(false);
+  }, [limit]);
+
+  useEffect(() => {
+    fetchData();
+  }, [fetchData]);
+
+  return { data, loading, error, refetch: fetchData };
+}
+
 export function useMonitoredAssets() {
   return useSupabaseQuery<MonitoredAsset>('monitored_assets', '*', 'created_at', false);
 }

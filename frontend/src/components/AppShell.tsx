@@ -13,6 +13,7 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { Logo } from '@/components/Logo';
+import { PlatformModeBanner } from '@/components/PlatformModeBanner';
 import { useAuth } from '@/context/AuthContext';
 
 export type PageId =
@@ -185,7 +186,10 @@ export function AppShell({ currentPage, onNavigate, children }: AppShellProps) {
 
         {/* Page content */}
         <main className="flex-1 p-4 lg:p-6 overflow-x-hidden">
-          <div className="max-w-7xl mx-auto animate-fade-in">{children}</div>
+          <div className="max-w-7xl mx-auto animate-fade-in">
+            <PlatformModeBanner />
+            {children}
+          </div>
         </main>
       </div>
     </div>
