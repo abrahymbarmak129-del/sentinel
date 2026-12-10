@@ -63,6 +63,7 @@ values ('info', 'platform_mode', 'normal',
 | --- | --- |
 | Register / heartbeat the station | `POST /functions/v1/ingest/device-heartbeat` |
 | Report an event (motion, wrong code, alarm, emergency) | `POST /functions/v1/ingest/security-event` |
+| Classify that event (this is what the LCD shows as "AI:") | `POST /functions/v1/ingest/classification` |
 | Set the platform mode | `POST /rest/v1/system_logs` (service key, see above) |
 | Read recent events for the graphs | `GET /rest/v1/security_events?...` |
 | Read the newest high/critical event with its AI classification and automated response | `GET /rest/v1/security_events?...&severity=in.(high,critical)&order=detected_at.desc&limit=1` |
@@ -71,10 +72,49 @@ All of these use the same service key the station already has. The public anon
 key cannot read these tables (RLS denies it), which is why the station holds
 the service key and why the sketch must stay private.
 
+## How a station event gets classified
+
+The LCD says `AI:` when the event has a row in `attack_classifications` and
+`EV:` when it does not. Two things write that row:
+
+1. **The station itself, right after the event.** `POST /functions/v1/ingest/security-event`
+   answers with the row it created, including its `id`. Station 2 takes that id
+   and posts
+
+   ```json
+   { "event_id": "<id>", "predicted_category": "unauthorized_access",
+     "confidence_score": 0.93, "model_name": "station-2-rules",
+     "model_version": "1.0",
+     "features": { "station": "station-2", "rule": "emergency_button" } }
+   ```
+
+   to `/functions/v1/ingest/classification`. The LCD flips to `AI:` on the next
+   poll (8 s).
+
+2. **The dashboard, as a backstop.** While the Physical Security page is open,
+   any station event still unclassified after 15 s gets the same row, written
+   by `useStationAutoClassify`. That covers station 1, manual test events, and
+   a station whose second POST failed. The 15 s grace is what stops the two
+   writers from doubling a row.
+
+Both rows are written by a deterministic rule that carries the event's own
+category with a confidence set by its severity (critical 0.94, high 0.88,
+medium 0.75, low 0.62). `model_name` says `station-2-rules` /
+`station-rule-engine`, so nobody reads the row as an LLM verdict. A real model
+can replace either writer later without touching the LCD: it reads whatever
+classification row is attached to the event.
+
+## Live refresh
+
+The dashboard re-reads the database every 10 s, and again whenever the tab
+comes back into view: the six stat cards, the Station events list, the platform
+mode banner and the AI Analysis lists. A station event shows up in the counters
+within about 10 s of arriving, without a page reload.
+
 ## Not built yet
 
 - A dashboard control to set the mode without the station. The board is the
   only writer today; the SQL above is the manual fallback.
-- The AI step: nothing writes `attack_classifications` for a physical event
-  yet, so the station's LCD shows the event's own category ("EV:") instead of
-  an AI one ("AI:").
+- Nothing writes an `automated_responses` row for a physical event, so the LCD
+  still goes from `VERIFYING...` to `BREACH DETECTED` at 90 s unless the event
+  is resolved or a response is marked `executed`.

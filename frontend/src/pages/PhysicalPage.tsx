@@ -23,6 +23,7 @@ import {
   useHardwareAlerts,
   useStationEvents,
 } from '@/hooks/useData';
+import { useStationAutoClassify } from '@/hooks/useStationAutoClassify';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/context/AuthContext';
 import { sensorTypeLabel, formatDateTime, timeAgo } from '@/lib/format';
@@ -46,6 +47,7 @@ export function PhysicalPage() {
   const { data: readings, loading: readingsLoading } = useSensorReadings(200);
   const { data: alerts, loading: alertsLoading, refetch: refetchAlerts } = useHardwareAlerts(50);
   const { data: stationEvents, loading: stationEventsLoading } = useStationEvents(12);
+  useStationAutoClassify(stationEvents);
 
   const [showRegister, setShowRegister] = useState(false);
   const [regForm, setRegForm] = useState({ name: '', stationIdentifier: '', description: '' });
@@ -164,6 +166,7 @@ export function PhysicalPage() {
         ) : (
           <div className="flex flex-col gap-2 max-h-[420px] overflow-y-auto">
             {stationEvents.map((ev) => {
+              const classification = (ev.attack_classifications ?? [])[0];
               const payload = (ev.raw_payload ?? {}) as Record<string, unknown>;
               const station =
                 typeof payload.station === 'string' ? payload.station : ev.source;
@@ -182,6 +185,12 @@ export function PhysicalPage() {
                       </span>
                       {kind && (
                         <span className="text-[10px] font-mono text-primary">{kind}</span>
+                      )}
+                      {classification && (
+                        <span className="text-[10px] font-mono text-primary border border-primary/40 rounded px-1.5 py-0.5">
+                          AI {classification.predicted_category}{' '}
+                          {Math.round(Number(classification.confidence_score) * 100)}%
+                        </span>
                       )}
                       <span className="text-[10px] text-[#5a6a82]">{ev.status}</span>
                     </div>

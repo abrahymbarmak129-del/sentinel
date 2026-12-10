@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback, useRef } from 'react';
 import { supabase } from '@/lib/supabase';
 import type {
   SecurityEvent,
@@ -54,16 +54,47 @@ export function useSecurityEvents(limit?: number) {
   return useSupabaseQuery<SecurityEvent>('security_events', '*', 'detected_at', false, limit);
 }
 
+/** How often the dashboard re-reads the database on its own. */
+export const LIVE_REFRESH_MS = 10000;
+
+/** Re-run `fetch` on a timer and whenever the tab comes back into view. */
+function useLiveRefresh(fetch: () => void) {
+  useEffect(() => {
+    const timer = setInterval(fetch, LIVE_REFRESH_MS);
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') fetch();
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    window.addEventListener('focus', onVisible);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVisible);
+      window.removeEventListener('focus', onVisible);
+    };
+  }, [fetch]);
+}
+
+export interface StationClassification {
+  predicted_category: string;
+  confidence_score: number | string;
+  model_name?: string | null;
+}
+
+export type StationEvent = SecurityEvent & {
+  attack_classifications?: StationClassification[] | null;
+};
+
 export function useStationEvents(limit?: number) {
-  const [data, setData] = useState<SecurityEvent[]>([]);
+  const [data, setData] = useState<StationEvent[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const loadedRef = useRef(false);
 
   const fetchData = useCallback(async () => {
-    setLoading(true);
+    if (!loadedRef.current) setLoading(true);
     const { data: result, error: err } = await supabase
       .from('security_events')
-      .select('*')
+      .select('*, attack_classifications(predicted_category, confidence_score, model_name)')
       .like('source', 'station%')
       .order('detected_at', { ascending: false })
       .limit(limit ?? 20);
@@ -71,15 +102,18 @@ export function useStationEvents(limit?: number) {
       setError(err.message);
       setData([]);
     } else {
-      setData((result as SecurityEvent[]) ?? []);
+      setData((result as StationEvent[]) ?? []);
       setError(null);
     }
+    loadedRef.current = true;
     setLoading(false);
   }, [limit]);
 
   useEffect(() => {
     fetchData();
   }, [fetchData]);
+
+  useLiveRefresh(fetchData);
 
   return { data, loading, error, refetch: fetchData };
 }
@@ -175,6 +209,11 @@ export function useDashboardStats() {
   useEffect(() => {
     refetch();
   }, [refetch]);
+
+  // The cards used to freeze at their first load, so a station event that
+  // arrived later never showed up in the counters. Re-read on a timer and
+  // whenever the tab comes back into view.
+  useLiveRefresh(refetch);
 
   return { stats, refetch };
 }
