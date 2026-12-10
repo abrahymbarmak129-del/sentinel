@@ -51,7 +51,11 @@ function useSupabaseQuery<T>(
 }
 
 export function useSecurityEvents(limit?: number) {
-  return useSupabaseQuery<SecurityEvent>('security_events', '*', 'detected_at', false, limit);
+  const query = useSupabaseQuery<SecurityEvent>('security_events', '*', 'detected_at', false, limit);
+  // The dashboard chart and the Recent events list read this, so they refresh
+  // with the counters instead of freezing at the first load.
+  useLiveRefresh(query.refetch);
+  return query;
 }
 
 /** How often the dashboard re-reads the database on its own. */
