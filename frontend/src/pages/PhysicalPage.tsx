@@ -23,7 +23,6 @@ import {
   useHardwareAlerts,
   useStationEvents,
 } from '@/hooks/useData';
-import { useStationAutoClassify } from '@/hooks/useStationAutoClassify';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/context/AuthContext';
 import { sensorTypeLabel, formatDateTime, timeAgo } from '@/lib/format';
@@ -47,7 +46,6 @@ export function PhysicalPage() {
   const { data: readings, loading: readingsLoading } = useSensorReadings(200);
   const { data: alerts, loading: alertsLoading, refetch: refetchAlerts } = useHardwareAlerts(50);
   const { data: stationEvents, loading: stationEventsLoading } = useStationEvents(12);
-  useStationAutoClassify(stationEvents);
 
   const [showRegister, setShowRegister] = useState(false);
   const [regForm, setRegForm] = useState({ name: '', stationIdentifier: '', description: '' });

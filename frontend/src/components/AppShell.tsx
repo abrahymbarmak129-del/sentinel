@@ -14,6 +14,8 @@ import {
 } from 'lucide-react';
 import { Logo } from '@/components/Logo';
 import { PlatformModeBanner } from '@/components/PlatformModeBanner';
+import { useStationEvents } from '@/hooks/useData';
+import { useStationAutoClassify } from '@/hooks/useStationAutoClassify';
 import { useAuth } from '@/context/AuthContext';
 
 export type PageId =
@@ -50,6 +52,10 @@ interface AppShellProps {
 
 export function AppShell({ currentPage, onNavigate, children }: AppShellProps) {
   const { profile, signOut } = useAuth();
+  // Any station event that arrives without a classification gets one while the
+  // dashboard is open, on every page, not only on Physical Security.
+  const { data: shellStationEvents } = useStationEvents(12);
+  useStationAutoClassify(shellStationEvents);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
 
