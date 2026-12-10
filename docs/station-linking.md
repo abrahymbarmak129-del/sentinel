@@ -33,7 +33,8 @@ system_logs
   details    {"mode": "...", "prev_mode": "...", "station": "station-2", "reason": "..."}
 ```
 
-- The station writes it: `POST /rest/v1/system_logs` with the service key.
+- The station writes it: `POST /rest/v1/rpc/station_mode` with the station
+  device token (see below).
 - The dashboard reads it: newest row where `component = 'platform_mode'`,
   polled every 5 s (`usePlatformMode`).
 - Nothing else writes `component = 'platform_mode'`, so the newest row is the
@@ -57,27 +58,59 @@ values ('info', 'platform_mode', 'normal',
         '{"mode":"normal","station":"manual"}'::jsonb);
 ```
 
-## Endpoints the station uses (all already deployed)
+## The station device route and its token
 
-| Purpose | Call |
+A station used to hold the `service_role` key, which is the whole database.
+It no longer does. The station carries one **device token** and calls six
+Postgres functions (`supabase/migrations/20261210200000_station_device_route.sql`),
+with the public anon key the dashboard already ships:
+
+| Purpose | Call (POST, body carries `p_token`) |
 | --- | --- |
-| Register / heartbeat the station | `POST /functions/v1/ingest/device-heartbeat` |
-| Report an event (motion, wrong code, alarm, emergency) | `POST /functions/v1/ingest/security-event` |
-| Classify that event (this is what the LCD shows as "AI:") | `POST /functions/v1/ingest/classification` |
-| Set the platform mode | `POST /rest/v1/system_logs` (service key, see above) |
-| Read recent events for the graphs | `GET /rest/v1/security_events?...` |
-| Read the newest high/critical event with its AI classification and automated response | `GET /rest/v1/security_events?...&severity=in.(high,critical)&order=detected_at.desc&limit=1` |
+| Report an event (motion, wrong code, alarm, emergency) | `POST /rest/v1/rpc/station_event` |
+| Classify that event (this is what the LCD shows as "AI:") | `POST /rest/v1/rpc/station_classification` |
+| Register / heartbeat the station | `POST /rest/v1/rpc/station_heartbeat` |
+| Set the platform mode | `POST /rest/v1/rpc/station_mode` |
+| Read recent events for the graph | `POST /rest/v1/rpc/station_events` |
+| Read the newest high/critical event with its classification and response | `POST /rest/v1/rpc/station_latest` |
 
-All of these use the same service key the station already has. The public anon
-key cannot read these tables (RLS denies it), which is why the station holds
-the service key and why the sketch must stay private.
+What the token can do, exactly:
+
+- insert one `security_events` row, insert one `attack_classifications` row
+  for an existing event, upsert its own `hardware_devices` heartbeat row,
+  insert one `platform_mode` row into `system_logs`;
+- read the newest 60 event timestamps and the newest high/critical event with
+  its classification and response;
+- nothing else: no read or write on any other table, no update, no delete, no
+  auth, no user data. A wrong token gets `403`, and the token table itself is
+  not readable with the anon key (`401`).
+
+The token rows live in `public.station_tokens` and are deliberately **not** in
+the migration, so a committed file never carries a credential. To revoke a
+station:
+
+```sql
+update public.station_tokens set active = false where station = 'stations';
+```
+
+Every station then gets `403` on its next call. A new token is a new row plus
+a reflash:
+
+```sql
+insert into public.station_tokens (token, station) values ('st_<new random>', 'stations');
+```
+
+The two sketches (station 1 v12, station 2 v3) ship with the token already
+filled in, so only the Wi-Fi name and password are left to type. That also
+means the sketch is no longer a secret: someone who reads it can post events
+and read the event list, and nothing more.
 
 ## How a station event gets classified
 
 The LCD says `AI:` when the event has a row in `attack_classifications` and
 `EV:` when it does not. Two things write that row:
 
-1. **The station itself, right after the event.** `POST /functions/v1/ingest/security-event`
+1. **The station itself, right after the event.** `POST /rest/v1/rpc/station_event`
    answers with the row it created, including its `id`. Station 2 takes that id
    and posts
 
@@ -88,7 +121,7 @@ The LCD says `AI:` when the event has a row in `attack_classifications` and
      "features": { "station": "station-2", "rule": "emergency_button" } }
    ```
 
-   to `/functions/v1/ingest/classification`. The LCD flips to `AI:` on the next
+   to `/rest/v1/rpc/station_classification`. The LCD flips to `AI:` on the next
    poll (8 s).
 
 2. **The dashboard, as a backstop.** While the Physical Security page is open,
