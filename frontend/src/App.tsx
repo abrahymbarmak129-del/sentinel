@@ -10,6 +10,7 @@ import { PhysicalPage } from '@/pages/PhysicalPage';
 import { DefensePage } from '@/pages/DefensePage';
 import { AlertsPage } from '@/pages/AlertsPage';
 import { LoadingState } from '@/components/States';
+import { OPEN_ACCESS } from '@/lib/access';
 
 function AppContent() {
   const { session, loading } = useAuth();
@@ -23,7 +24,7 @@ function AppContent() {
     );
   }
 
-  if (!session) {
+  if (!OPEN_ACCESS && !session) {
     return <AuthPage />;
   }
 
