@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import type { Session, User } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabase';
+import { DEMO_PROFILE, OPEN_ACCESS } from '@/lib/access';
 import type { Profile } from '@/types';
 
 interface AuthContextValue {
@@ -54,6 +55,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     let mounted = true;
+
+    // Open access: no session, no sign-in, a fixed demo identity. The console
+    // reads the database with the publishable key, so there is nothing to
+    // restore or refresh here.
+    if (OPEN_ACCESS) {
+      setSession(null);
+      setUser(null);
+      setProfile(DEMO_PROFILE);
+      setLoading(false);
+      return () => {
+        mounted = false;
+      };
+    }
 
     supabase.auth.getSession().then(({ data }) => {
       if (!mounted) return;
