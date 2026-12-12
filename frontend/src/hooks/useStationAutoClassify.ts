@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { supabase } from '@/lib/supabase';
+import { OPEN_ACCESS } from '@/lib/access';
 import type { StationEvent } from '@/hooks/useData';
 
 /**
@@ -35,6 +36,10 @@ export function useStationAutoClassify(events: StationEvent[]) {
   const inFlight = useRef<Set<string>>(new Set());
 
   useEffect(() => {
+    // The classification route needs a staff token. With open access there is
+    // no user session, so the dashboard leaves station events unclassified
+    // rather than firing requests that will be refused.
+    if (OPEN_ACCESS) return;
     const now = Date.now();
     const pending = events
       .filter((ev) => {
