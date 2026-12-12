@@ -17,6 +17,7 @@ import { PlatformModeBanner } from '@/components/PlatformModeBanner';
 import { useStationEvents } from '@/hooks/useData';
 import { useStationAutoClassify } from '@/hooks/useStationAutoClassify';
 import { useAuth } from '@/context/AuthContext';
+import { OPEN_ACCESS } from '@/lib/access';
 
 export type PageId =
   | 'dashboard'
@@ -173,16 +174,22 @@ export function AppShell({ currentPage, onNavigate, children }: AppShellProps) {
                       <p className="text-sm font-medium text-[#e6edf5]">{profile?.full_name || 'Administrator'}</p>
                       <p className="text-xs text-[#5a6a82]">{profile?.email}</p>
                     </div>
-                    <button
-                      onClick={() => {
-                        setProfileOpen(false);
-                        signOut();
-                      }}
-                      className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-sm text-[#8b9bb4] hover:text-error hover:bg-error/10 transition-colors"
-                    >
-                      <LogOut size={16} />
-                      Sign out
-                    </button>
+                    {OPEN_ACCESS ? (
+                      <p className="px-3 py-2 text-xs text-[#5a6a82]">
+                        Open access: no account, no password.
+                      </p>
+                    ) : (
+                      <button
+                        onClick={() => {
+                          setProfileOpen(false);
+                          signOut();
+                        }}
+                        className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-sm text-[#8b9bb4] hover:text-error hover:bg-error/10 transition-colors"
+                      >
+                        <LogOut size={16} />
+                        Sign out
+                      </button>
+                    )}
                   </div>
                 )}
               </div>
