@@ -314,6 +314,10 @@ export function AttackPage() {
     [fireOne, gatewayUrl, link, pacing, record, refetchWaf, refreshGatewayLog]
   );
 
+  // The request line shown before an attack has fired: the real path with the payload filled in,
+  // not the template with its {p}/{u}/{j} placeholders left visible.
+  const builtPaths = useMemo(() => new Map(ATTACKS.map((a) => [a.id, buildRequest(a).path])), []);
+
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase();
     return ATTACKS.filter((a) => {
@@ -635,7 +639,7 @@ export function AttackPage() {
                           {a.payload}
                         </code>
                         <div className="text-[11px] text-[#5a6a82] font-mono">
-                          {a.request.method} {r?.path ?? a.request.path}
+                          {a.request.method} {r?.path ?? builtPaths.get(a.id) ?? a.request.path}
                         </div>
                         {a.note ? <p className="text-[11px] text-[#5a6a82]">{a.note}</p> : null}
                         {r?.detail ? <p className="text-[11px] text-[#5a6a82]">{r.detail}</p> : null}
