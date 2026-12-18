@@ -21,7 +21,12 @@
   "agent": {
     "scan_interval_seconds": 20,
     "file_scan_interval_seconds": 30,
-    "watch_folders": ["Downloads", "Desktop", "Documents", "Temp"],
+    "watch_folders": [
+      "Downloads",
+      "Desktop",
+      "Documents",
+      "Temp"
+    ],
     "quarantine_min_severity": "high",
     "notify": true,
     "notify_min_severity": "medium",
@@ -58,7 +63,25 @@
   "detection": {
     "disabled_rules": [],
     "severity_overrides": {},
-    "allowed_ports": [80, 443, 53, 123, 22, 25, 465, 587, 993, 995, 143, 8080, 8443, 3478, 5222, 5223, 5228],
+    "allowed_ports": [
+      80,
+      443,
+      53,
+      123,
+      22,
+      25,
+      465,
+      587,
+      993,
+      995,
+      143,
+      8080,
+      8443,
+      3478,
+      5222,
+      5223,
+      5228
+    ],
     "max_file_bytes": 268435456
   },
   "reputation": {
@@ -67,5 +90,29 @@
     "api_key_env": "THERTIX_VT_API_KEY",
     "cache_ttl_hours": 168,
     "timeout_seconds": 10
+  },
+  "ransomware": {
+    "enabled": true,
+    "watch_folders": [
+      "Documents",
+      "Desktop",
+      "Downloads"
+    ],
+    "poll_seconds": 2,
+    "window_seconds": 10,
+    "rename_threshold": 10,
+    "modify_threshold": 30,
+    "write_bytes_threshold": 4194304,
+    "min_writer_bytes": 16384,
+    "cooldown_seconds": 120,
+    "action": "suspend",
+    "kill_after_suspend": false,
+    "protected_processes": [],
+    "max_files": 50000,
+    "max_depth": 6,
+    "capture_budget": 400,
+    "shadow_max_files": 20000,
+    "shadow_max_bytes": 1073741824,
+    "shadow_max_file_bytes": 20971520
   }
 }

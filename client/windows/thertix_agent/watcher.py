@@ -26,6 +26,7 @@ from .detectors import (
 from .models import Detection, FileInfo, ProcessInfo
 from .notify import Notifier
 from .quarantine import Quarantine, sha256_of
+from .ransomware import RansomwareGuard
 from .reputation import Reputation
 from .rules import severity_rank
 from .store import Store
@@ -49,6 +50,12 @@ class Agent:
         self._report_lock = threading.Lock()
         self.usb = UsbGuard(cfg, store, quarantine, on_findings=self._on_usb_findings,
                             notifier=notifier, reporter=reporter)
+        self.ransomware = RansomwareGuard(
+            cfg, store, quarantine.directory,
+            on_detection=self._on_ransomware,
+            notifier=notifier,
+            data_dir=config_mod.app_data_dir(),
+        )
         self.started_at = time.time()
         self._stop = threading.Event()
         self._threads: List[threading.Thread] = []
@@ -64,6 +71,7 @@ class Agent:
             "autorun_scan": {"ok": None, "ts": None, "count": 0, "message": ""},
             "content_scan": {"ok": None, "ts": None, "count": 0, "message": ""},
             "usb_scan": {"ok": None, "ts": None, "count": 0, "message": ""},
+            "ransomware": {"ok": None, "ts": None, "count": 0, "message": ""},
         }
 
     # ------------------------------------------------------------------ lifecycle
@@ -76,6 +84,7 @@ class Agent:
         else:
             self.sync.start()
         self.usb.start()
+        self.ransomware.start()
         for name, target in (
             ("process-monitor", self._process_loop),
             ("file-monitor", self._file_loop),
@@ -89,6 +98,7 @@ class Agent:
         self._stop.set()
         self.notifier.stop()
         self.usb.stop()
+        self.ransomware.stop()
         self.sync.stop()
         if self.reporter is not None:
             self.reporter.stop()
@@ -415,6 +425,22 @@ class Agent:
                    "drive %s: %s" % (root, record.get("verdict")))
         return record
 
+    # ------------------------------------------------------------ ransomware
+    def _on_ransomware(self, detections: Iterable[Detection]) -> List[Dict[str, Any]]:
+        """The guard already froze the writer and saved the files; this records it."""
+        stored = self.handle_detections(detections, quarantine_files=False)
+        guard = self.ransomware.status()
+        self._mark("ransomware", True, guard.get("files_tracked") or 0,
+                   "guarding %d file(s), %d pre-change copies" % (
+                       guard.get("files_tracked") or 0, guard.get("shadow_copies") or 0))
+        return stored
+
+    def restore_recovery(self, ids: Optional[Iterable[int]] = None) -> Dict[str, Any]:
+        """Put saved copies back. With no ids, every file still pending."""
+        if ids is None:
+            ids = [item["id"] for item in self.store.recovery_list(2000) if not item.get("restored_at")]
+        return self.ransomware.restore(list(ids))
+
     # --------------------------------------------------------------- autoruns
     def _autorun_loop(self) -> None:
         while not self._stop.is_set():
@@ -473,6 +499,7 @@ class Agent:
             "sync": self.sync.last_result,
             "report": self.reporter.status() if self.reporter is not None else {"enabled": False},
             "usb": self.usb.status(),
+            "ransomware": self.ransomware.status(),
             "scanner": {
                 "enabled": self.scanner_enabled,
                 "use_defender": bool((self.cfg.get("scanner") or {}).get("use_defender", True)),

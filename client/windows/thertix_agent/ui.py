@@ -235,6 +235,12 @@ def _make_handler(ui: UiServer):
             if path == "/api/scan":
                 self._send_json(ui.scan_state())
                 return
+            if path == "/api/ransomware":
+                self._send_json({
+                    "guard": ui.agent.ransomware.status(),
+                    "recovery": ui.agent.ransomware.recovery_sets(300),
+                })
+                return
             if path == "/api/usb":
                 self._send_json({"usb": ui.agent.usb.status()})
                 return
@@ -349,6 +355,18 @@ def _make_handler(ui: UiServer):
                     record = ui.agent.scan_usb_now(root)
                     self._send_json({"ok": True, "drive": record})
                     return
+                if path == "/api/ransomware/restore":
+                    ids = body.get("ids")
+                    if ids is not None:
+                        ids = [int(x) for x in ids]
+                    result = ui.agent.restore_recovery(ids)
+                    self._send_json({"ok": True, "result": result})
+                    return
+                if path == "/api/ransomware/resume":
+                    pid = body.get("pid")
+                    result = ui.agent.ransomware.resume(int(pid) if pid else None)
+                    self._send_json({"ok": True, "result": result})
+                    return
                 if path == "/api/report/test":
                     reporter = ui.agent.reporter
                     if reporter is None:
@@ -410,6 +428,9 @@ def _make_handler(ui: UiServer):
                 ("usb_block_suspicious", "usb", "block_suspicious"),
                 ("scanner_defender", "scanner", "use_defender"),
                 ("scanner_auto", "scanner", "auto_scan_new_files"),
+                ("ransomware_enabled", "ransomware", "enabled"),
+                ("ransomware_action", "ransomware", "action"),
+                ("ransomware_kill_after_suspend", "ransomware", "kill_after_suspend"),
             ):
                 if page_key in body:
                     ui.cfg.setdefault(section, {})[key] = body[page_key]
@@ -422,6 +443,10 @@ def _make_handler(ui: UiServer):
                 ui.agent.usb.stop()
             else:
                 ui.agent.usb.start()
+            if not (ui.cfg.get("ransomware") or {}).get("enabled", True):
+                ui.agent.ransomware.stop()
+            else:
+                ui.agent.ransomware.start()
             if isinstance(agent_cfg.get("language"), str):
                 ui.agent.notifier.lang = "ar" if agent_cfg["language"].startswith("ar") else "en"
             ui.reputation.enabled = bool(reputation_cfg.get("enabled"))

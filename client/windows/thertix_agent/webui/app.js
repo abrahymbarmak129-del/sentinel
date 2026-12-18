@@ -4,7 +4,7 @@
   var BOOT = window.__THERTIX__ || { token: "", lang: "en", version: "" };
   var LANG = BOOT.lang === "ar" ? "ar" : "en";
   var VIEW = "overview";
-  var CACHE = { state: null, events: [], rules: [], settings: null, quarantine: [], scan: null };
+  var CACHE = { state: null, events: [], rules: [], settings: null, quarantine: [], scan: null, ransom: null };
 
   var I18N = {
     en: {
@@ -50,6 +50,22 @@
       folders: "Watched folders", ack_done: "Acknowledged", restored_to: "Restored to",
       confirm_restore: "Restore this file to its original path?",
       nav_devices: "Devices & scan",
+      nav_ransom: "Ransomware guard",
+      ran_note_title: "Behaviour, not a driver.",
+      ran_note_body: "Mass changes in a watched folder are treated as encryption while it runs: the writer is stopped and the files it touched are saved before the change. A fast encryptor can still touch files inside one poll interval.",
+      ran_files: "Files guarded", ran_copies_hint: "pre-change copies",
+      ran_last: "Last burst", ran_recoverable: "Recoverable now",
+      ran_recoverable_hint: "saved copies waiting", ran_action: "Action on a burst",
+      ran_burst_title: "What the guard caught",
+      ran_resume: "Resume the stopped process", ran_restore_all: "Restore every saved file",
+      ran_recovery_title: "Saved files", ran_burst_col: "Burst",
+      ran_empty: "Nothing has been saved yet. The guard keeps a copy of each watched file as it was before it changed.",
+      ran_no_burst: "No burst detected yet. The guard is counting changes in the watched folders.",
+      ran_trigger: "Trigger", ran_suspect: "Writer", ran_result: "Action",
+      ran_recovered: "files saved", ran_none: "none", ran_restored: "restored",
+      ran_restore: "Restore", ran_restore_done: "Restored", ran_no_process: "no process was blamed",
+      set_ransom_on: "Watch the folders for ransomware behaviour",
+      set_ransom_action: "When a burst is detected",
       dev_engines_title: "What is doing the scanning",
       dev_scan_title: "Scan a file or a folder now",
       dev_scan_hint: "Paste a path, or the letter of a drive. A single file you point at is moved to quarantine if it is malicious. A folder scan only reports unless you tick 'block'.",
@@ -78,11 +94,12 @@
       set_usb_suspicious: "Also block suspicious files",
       set_scanner_defender: "Use Windows Defender as an extra engine",
       set_scanner_auto: "Scan the content of new files in the watched folders",
-      page_titles: { overview: "Overview", events: "Events", devices: "Devices & scan", quarantine: "Quarantine", rules: "Detection rules", settings: "Settings" },
+      page_titles: { overview: "Overview", events: "Events", devices: "Devices & scan", ransomware: "Ransomware guard", quarantine: "Quarantine", rules: "Detection rules", settings: "Settings" },
       subs: {
         overview: "Everything the endpoint agent has seen on this machine.",
         events: "Every detection, newest first.",
         devices: "Scan a file or a folder, and see what each removable drive carried.",
+        ransomware: "Mass changes in your folders, stopped while they happen, with the files saved.",
         quarantine: "High severity files the agent moved out of harm's way.",
         rules: "What counts as suspicious, and how loud it is.",
         settings: "Connection to your Thertix platform, scan timing and language."
@@ -131,6 +148,22 @@
       folders: "المجلدات المراقبة", ack_done: "تم التأكيد", restored_to: "تمت الاستعادة إلى",
       confirm_restore: "استعادة هذا الملف إلى مساره الأصلي؟",
       nav_devices: "الأجهزة والفحص",
+      nav_ransom: "حماية الفدية",
+      ran_note_title: "سلوك، مش درايفر.",
+      ran_note_body: "التغيير الجماعي في مجلد مراقب بيتعامل معاه كأنه تشفير شغال: العملية المسؤولة بتتوقف، والملفات اللي لمستها بتتحفظ قبل التغيير. مشفّر سريع ممكن يلمس ملفات في نافذة الفحص الواحدة.",
+      ran_files: "ملفات تحت الحماية", ran_copies_hint: "نسخ قبل التغيير",
+      ran_last: "آخر هجمة", ran_recoverable: "قابل للاستعادة الآن",
+      ran_recoverable_hint: "نسخ محفوظة في الانتظار", ran_action: "الإجراء عند الهجمة",
+      ran_burst_title: "اللي الحماية رصدته",
+      ran_resume: "تشغيل العملية الموقوفة", ran_restore_all: "استعادة كل الملفات المحفوظة",
+      ran_recovery_title: "الملفات المحفوظة", ran_burst_col: "الهجمة",
+      ran_empty: "لم يُحفظ شيء بعد. الحماية بتحتفظ بنسخة من كل ملف مراقب زي ما كان قبل ما يتغير.",
+      ran_no_burst: "لم تُرصد هجمة بعد. الحماية بتعدّ التغييرات في المجلدات المراقبة.",
+      ran_trigger: "السبب", ran_suspect: "العملية", ran_result: "الإجراء",
+      ran_recovered: "ملف محفوظ", ran_none: "لا شيء", ran_restored: "تمت الاستعادة",
+      ran_restore: "استعادة", ran_restore_done: "تمت", ran_no_process: "لم تُحدد عملية",
+      set_ransom_on: "مراقبة المجلدات لسلوك الفدية",
+      set_ransom_action: "الإجراء عند رصد هجمة",
       dev_engines_title: "ما الذي يفحص فعلاً",
       dev_scan_title: "افحص ملفاً أو مجلداً الآن",
       dev_scan_hint: "الصق مساراً أو حرف الفلاشة. الملف الواحد لو خبيث بيتنقل للحجر فوراً. فحص مجلد بيبلّغ بس إلا لو علّمت على «امنع».",
@@ -159,11 +192,12 @@
       set_usb_suspicious: "منع الملفات المريبة أيضاً",
       set_scanner_defender: "استخدام ويندوز ديفندر كمحرك إضافي",
       set_scanner_auto: "فحص محتوى الملفات الجديدة في المجلدات المراقبة",
-      page_titles: { overview: "نظرة عامة", events: "الأحداث", devices: "الأجهزة والفحص", quarantine: "الحجر", rules: "قواعد الكشف", settings: "الإعدادات" },
+      page_titles: { overview: "نظرة عامة", events: "الأحداث", devices: "الأجهزة والفحص", ransomware: "حماية الفدية", quarantine: "الحجر", rules: "قواعد الكشف", settings: "الإعدادات" },
       subs: {
         overview: "كل ما رصده وكيل الحماية على هذا الجهاز.",
         events: "كل الكشوفات، الأحدث أولاً.",
         devices: "افحص ملفاً أو مجلداً، وشاهد ما حملته كل فلاشة.",
+        ransomware: "التغيير الجماعي في مجلداتك بيتوقف وهو شغال، والملفات بتتحفظ.",
         quarantine: "ملفات عالية الخطورة نقلها الوكيل بعيداً عن الخطر.",
         rules: "ما يُعد مشكوهاً، وما مستوى التنبيه لكل قاعدة.",
         settings: "الاتصال بمنصة Thertix وتوقيت الفحص واللغة."
@@ -271,6 +305,7 @@
     el("page-sub").textContent = (t("subs") || {})[view] || "";
     if (view === "settings") loadSettings();
     if (view === "devices") loadScan();
+    if (view === "ransomware") loadRansom();
     if (view === "rules") loadRules();
     if (view === "quarantine") loadQuarantine();
     if (view === "events") loadEvents();
@@ -282,6 +317,7 @@
     renderQuarantine();
     renderRules();
     renderDevices();
+    renderRansom();
   }
 
   // ------------------------------------------------------ devices and scans
@@ -346,6 +382,73 @@
         '<span class="mono muted">' + esc(fmtTime(r.ts)) + "</span>" +
         "</div>";
     }).join("") : '<div class="empty">' + esc(t("dev_no_recent")) + "</div>";
+  }
+
+  // ------------------------------------------------------- ransomware guard
+  function loadRansom() {
+    return api("/api/ransomware").then(function (data) { CACHE.ransom = data; renderRansom(); });
+  }
+
+  function renderRansom() {
+    var data = CACHE.ransom;
+    if (!data) return;
+    var g = data.guard || {};
+    var burst = g.last_burst || null;
+    el("ran-folders").textContent = (g.folders || []).join("   •   ");
+    el("ran-files").textContent = g.files_tracked || 0;
+    el("ran-copies").textContent = (g.shadow_copies || 0) + " " + t("ran_copies_hint");
+    el("ran-last").textContent = burst
+      ? ((burst.renamed || 0) + (burst.modified || 0) + (burst.deleted || 0)) : "-";
+    el("ran-last-when").textContent = burst ? fmtTime(burst.fired_at) : t("ran_no_burst");
+    el("ran-recoverable").textContent = g.recovery_pending || 0;
+    el("ran-action").textContent = g.action || "-";
+    el("ran-window").textContent = (g.rename_threshold || 0) + " changes / " + (g.window_seconds || 0) + "s";
+
+    if (!burst) {
+      el("ran-burst").innerHTML = '<div class="empty">' + esc(t("ran_no_burst")) + "</div>";
+    } else {
+      var suspect = burst.suspect || {};
+      var who = suspect.pid
+        ? ("pid " + suspect.pid + " " + (suspect.name || "") + " - " + fmtSize(suspect.written_bytes || 0))
+        : t("ran_no_process");
+      el("ran-burst").innerHTML =
+        '<div class="ran-line"><span class="muted">' + esc(t("ran_trigger")) + "</span><span>" + esc(burst.trigger || "") + "</span></div>" +
+        '<div class="ran-line"><span class="muted">' + esc(t("ran_suspect")) + '</span><span class="mono">' + esc(who) + "</span></div>" +
+        '<div class="ran-line"><span class="muted">' + esc(t("ran_result")) + '</span><span class="' +
+          verdictClass(burst.action === "blocked" ? "malicious" : "suspicious") + '">' + esc(burst.action || "") + "</span></div>" +
+        '<div class="ran-line"><span class="muted">' + esc(t("ran_recovered")) + '</span><span>' + (burst.recovered_files || 0) + "</span></div>" +
+        '<div class="ran-line"><span class="muted">' + esc(burst.action_detail || "") + "</span></div>";
+    }
+
+    var rows = data.recovery || [];
+    var tbody = el("ran-table").querySelector("tbody");
+    tbody.innerHTML = rows.map(function (r) {
+      var done = !!r.restored_at;
+      return "<tr>" +
+        '<td class="mono">' + esc(fmtTime(r.created_at)) + "</td>" +
+        '<td class="mono">' + esc(r.burst_id || "") + "</td>" +
+        '<td class="mono">' + esc(r.original_path || "") + "</td>" +
+        "<td>" + esc(fmtSize(r.size)) + "</td>" +
+        "<td>" + (done
+          ? '<span class="mono">' + esc(t("ran_restored")) + "</span>"
+          : '<button class="btn small" data-ran-restore="' + esc(r.id) + '">' + esc(t("ran_restore")) + "</button>") +
+        "</td></tr>";
+    }).join("");
+    el("ran-empty").classList.toggle("hide", rows.length > 0);
+    el("nav-ransom-badge").textContent = g.recovery_pending || "";
+    el("nav-ransom-badge").classList.toggle("show", (g.recovery_pending || 0) > 0);
+  }
+
+  function restoreSaved(ids) {
+    var out = el("ran-result");
+    out.textContent = "...";
+    api("/api/ransomware/restore", ids ? { ids: ids } : {}).then(function (data) {
+      var result = data.result || {};
+      var count = (result.restored || []).length;
+      out.className = "result ok";
+      out.textContent = count + " " + t("ran_restored");
+      return Promise.all([loadRansom(), loadState(), loadQuarantine(), loadEvents()]);
+    }).catch(function (err) { out.className = "result bad"; out.textContent = err.message; });
   }
 
   function runScan() {
@@ -556,6 +659,9 @@
     form.usb_block_suspicious.checked = !!usb.block_suspicious;
     form.scanner_defender.checked = scn.use_defender !== false;
     form.scanner_auto.checked = scn.auto_scan_new_files !== false;
+    var ran = s.ransomware || {};
+    form.ransomware_enabled.checked = ran.enabled !== false;
+    form.ransomware_action.value = ran.action || "suspend";
 
     var auth = s.auth || {};
     var authCard = el("auth-card");
@@ -611,13 +717,15 @@
       usb_block_suspicious: form.usb_block_suspicious.checked,
       scanner_defender: form.scanner_defender.checked,
       scanner_auto: form.scanner_auto.checked,
+      ransomware_enabled: form.ransomware_enabled.checked,
+      ransomware_action: form.ransomware_action.value,
       language: LANG
     };
   }
 
   function bind() {
     document.addEventListener("click", function (event) {
-      var target = event.target.closest("[data-view],[data-goto],[data-ack],[data-restore],[data-lang],[data-usb-scan]");
+      var target = event.target.closest("[data-view],[data-goto],[data-ack],[data-restore],[data-lang],[data-usb-scan],[data-ran-restore]");
       if (!target) return;
       if (target.hasAttribute("data-view")) { setView(target.getAttribute("data-view")); return; }
       if (target.hasAttribute("data-goto")) { setView(target.getAttribute("data-goto")); return; }
@@ -633,6 +741,10 @@
         api("/api/events/ack", { id: Number(target.getAttribute("data-ack")) })
           .then(function () { toast(t("ack_done"), true); return loadEvents(); })
           .catch(function (err) { toast(err.message); });
+        return;
+      }
+      if (target.hasAttribute("data-ran-restore")) {
+        restoreSaved([Number(target.getAttribute("data-ran-restore"))]);
         return;
       }
       if (target.hasAttribute("data-usb-scan")) {
@@ -659,6 +771,18 @@
       }
     });
 
+    el("btn-ran-restore").addEventListener("click", function () { restoreSaved(null); });
+    el("btn-ran-resume").addEventListener("click", function () {
+      var out = el("ran-result");
+      api("/api/ransomware/resume", {}).then(function (data) {
+        var list = data.result || [];
+        out.className = "result " + (list.length ? "ok" : "");
+        out.textContent = list.length
+          ? list.map(function (r) { return "pid " + r.pid + ": " + (r.ok ? "resumed" : r.how); }).join(", ")
+          : "nothing suspended";
+        return loadRansom();
+      }).catch(function (err) { out.textContent = err.message; });
+    });
     el("btn-scan-path").addEventListener("click", runScan);
     el("scan-path").addEventListener("keydown", function (event) {
       if (event.key === "Enter") { event.preventDefault(); runScan(); }
@@ -780,6 +904,7 @@
     loadState().catch(function () {});
     if (VIEW === "events" || VIEW === "overview") loadEvents().catch(function () {});
     if (VIEW === "devices") loadScan().catch(function () {});
+    if (VIEW === "ransomware") loadRansom().catch(function () {});
   }
 
   function boot() {

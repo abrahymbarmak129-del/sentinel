@@ -170,6 +170,15 @@ RULES: List[Dict[str, str]] = [
         "desc_en": "A drive that starts a program when it is opened is the classic USB attack, so the file is removed whether or not it looks malicious.",
         "desc_ar": "الفلاشة التي تشغّل برنامجاً عند فتحها هي هجوم USB الكلاسيكي، لذلك يُزال الملف سواء بدا خبيثاً أم لا.",
     },
+    {
+        "id": "ransomware_behaviour",
+        "category": "malware",
+        "severity": "critical",
+        "title_en": "Ransomware behaviour stopped",
+        "title_ar": "تم إيقاف سلوك فدية",
+        "desc_en": "Many files were modified or renamed in a few seconds inside a watched folder, which is what encryption looks like while it runs. The writer was suspended or killed and the changed files were saved so they can be restored.",
+        "desc_ar": "ملفات كثيرة اتعدلت أو اتغير اسمها في ثواني داخل مجلد مراقب، وده شكل التشفير وهو شغال. العملية المسؤولة اتوقفت أو اتقتلت، والملفات اللي اتغيرت اتحفظت لاستعادتها.",
+    },
 ]
 
 RULES_BY_ID: Dict[str, Dict[str, str]] = {r["id"]: r for r in RULES}

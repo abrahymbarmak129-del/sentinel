@@ -46,6 +46,26 @@ CREATE TABLE IF NOT EXISTS quarantine (
     UNIQUE(quarantine_path)
 );
 
+CREATE TABLE IF NOT EXISTS shadow (
+    path TEXT PRIMARY KEY,
+    shadow_path TEXT NOT NULL,
+    size INTEGER DEFAULT 0,
+    mtime REAL DEFAULT 0,
+    captured_at REAL NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS recovery (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    burst_id TEXT,
+    original_path TEXT NOT NULL,
+    stored_path TEXT NOT NULL,
+    size INTEGER DEFAULT 0,
+    created_at REAL NOT NULL,
+    restored_at REAL,
+    restore_path TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_recovery_created ON recovery(created_at DESC);
+
 CREATE TABLE IF NOT EXISTS kv (
     key TEXT PRIMARY KEY,
     value TEXT,
@@ -229,6 +249,78 @@ class Store:
                 (time.time(), restore_path, qid),
             )
             self._conn.commit()
+
+    # ------------------------------------------------------ ransomware guard
+    def shadow_get(self, path: str) -> Optional[Dict[str, Any]]:
+        with self._lock:
+            row = self._conn.execute("SELECT * FROM shadow WHERE path = ?", (path,)).fetchone()
+        return dict(row) if row else None
+
+    def shadow_put(self, path: str, shadow_path: str, size: int, mtime: float) -> None:
+        with self._lock:
+            self._conn.execute(
+                "INSERT INTO shadow (path, shadow_path, size, mtime, captured_at) VALUES (?,?,?,?,?)"
+                " ON CONFLICT(path) DO UPDATE SET shadow_path = excluded.shadow_path,"
+                " size = excluded.size, mtime = excluded.mtime, captured_at = excluded.captured_at",
+                (path, shadow_path, int(size), float(mtime), time.time()),
+            )
+            self._conn.commit()
+
+    def shadow_delete(self, path: str) -> None:
+        with self._lock:
+            self._conn.execute("DELETE FROM shadow WHERE path = ?", (path,))
+            self._conn.commit()
+
+    def shadow_count(self) -> int:
+        with self._lock:
+            return int(self._conn.execute("SELECT COUNT(*) AS n FROM shadow").fetchone()["n"])
+
+    def shadow_bytes(self) -> int:
+        with self._lock:
+            return int(self._conn.execute("SELECT COALESCE(SUM(size), 0) AS n FROM shadow").fetchone()["n"])
+
+    def recovery_add(self, burst_id: str, original_path: str, stored_path: str, size: int) -> Dict[str, Any]:
+        with self._lock:
+            cur = self._conn.execute(
+                "INSERT INTO recovery (burst_id, original_path, stored_path, size, created_at)"
+                " VALUES (?,?,?,?,?)",
+                (burst_id, original_path, stored_path, int(size), time.time()),
+            )
+            self._conn.commit()
+            row = self._conn.execute("SELECT * FROM recovery WHERE id = ?", (cur.lastrowid,)).fetchone()
+        return dict(row) if row else {}
+
+    def recovery_list(self, limit: int = 200) -> List[Dict[str, Any]]:
+        with self._lock:
+            rows = self._conn.execute(
+                "SELECT * FROM recovery ORDER BY created_at DESC, id DESC LIMIT ?", (int(limit),)
+            ).fetchall()
+        return [dict(r) for r in rows]
+
+    def recovery_items(self, ids: Iterable[int]) -> List[Dict[str, Any]]:
+        ids = [int(i) for i in ids]
+        if not ids:
+            return []
+        marks = ",".join("?" for _ in ids)
+        with self._lock:
+            rows = self._conn.execute(
+                "SELECT * FROM recovery WHERE id IN (%s)" % marks, ids
+            ).fetchall()
+        return [dict(r) for r in rows]
+
+    def recovery_mark_restored(self, recovery_id: int, restore_path: str) -> None:
+        with self._lock:
+            self._conn.execute(
+                "UPDATE recovery SET restored_at = ?, restore_path = ? WHERE id = ?",
+                (time.time(), restore_path, int(recovery_id)),
+            )
+            self._conn.commit()
+
+    def recovery_pending(self) -> int:
+        with self._lock:
+            return int(self._conn.execute(
+                "SELECT COUNT(*) AS n FROM recovery WHERE restored_at IS NULL"
+            ).fetchone()["n"])
 
     # --------------------------------------------------------------------- kv
     def kv_get(self, key: str, default: Any = None) -> Any:

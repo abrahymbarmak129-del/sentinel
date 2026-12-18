@@ -91,6 +91,31 @@ DEFAULTS: Dict[str, Any] = {
         "use_defender": True,
         "include_fixed": False,
     },
+    "ransomware": {
+        # Behaviour guard: mass modification or renaming in the watched folders
+        # is treated as encryption while it happens. See ransomware.py.
+        "enabled": True,
+        "watch_folders": ["Documents", "Desktop", "Downloads"],
+        "poll_seconds": 2,
+        "window_seconds": 10,
+        # renames or extension changes inside the window: the strong signal
+        "rename_threshold": 10,
+        # plain modifications inside the window, only with a big writer
+        "modify_threshold": 30,
+        "write_bytes_threshold": 4194304,
+        "min_writer_bytes": 16384,
+        "cooldown_seconds": 120,
+        # suspend is reversible; kill is not
+        "action": "suspend",
+        "kill_after_suspend": False,
+        "protected_processes": [],
+        "max_files": 50000,
+        "max_depth": 6,
+        "capture_budget": 400,
+        "shadow_max_files": 20000,
+        "shadow_max_bytes": 1073741824,
+        "shadow_max_file_bytes": 20971520,
+    },
     "ingest": {
         # The route the gateway already uses: {project}/functions/v1/ingest
         # with the project's service key. Keep the key in the environment

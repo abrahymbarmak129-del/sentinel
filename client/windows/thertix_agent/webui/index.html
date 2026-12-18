@@ -24,6 +24,7 @@
       <button class="nav-item active" data-view="overview"><span class="dot"></span><span data-i18n="nav_overview">Overview</span></button>
       <button class="nav-item" data-view="events"><span class="dot"></span><span data-i18n="nav_events">Events</span><span class="badge" id="nav-event-badge"></span></button>
       <button class="nav-item" data-view="devices"><span class="dot"></span><span data-i18n="nav_devices">Devices &amp; scan</span><span class="badge" id="nav-device-badge"></span></button>
+      <button class="nav-item" data-view="ransomware"><span class="dot"></span><span data-i18n="nav_ransom">Ransomware guard</span><span class="badge" id="nav-ransom-badge"></span></button>
       <button class="nav-item" data-view="quarantine"><span class="dot"></span><span data-i18n="nav_quarantine">Quarantine</span><span class="badge" id="nav-quar-badge"></span></button>
       <button class="nav-item" data-view="rules"><span class="dot"></span><span data-i18n="nav_rules">Detection rules</span></button>
       <button class="nav-item" data-view="settings"><span class="dot"></span><span data-i18n="nav_settings">Settings</span></button>
@@ -149,6 +150,47 @@
       </div>
     </section>
 
+    <!-- RANSOMWARE GUARD -->
+    <section class="view" id="view-ransomware">
+      <div class="notice">
+        <strong data-i18n="ran_note_title">Behaviour, not a driver.</strong>
+        <span data-i18n="ran_note_body">Mass changes in a watched folder are treated as encryption while it runs: the writer is stopped and the files it touched are saved before the change. A fast encryptor can still touch files inside one poll interval.</span>
+        <code id="ran-folders"></code>
+      </div>
+
+      <div class="cards">
+        <div class="card stat"><div class="stat-label" data-i18n="ran_files">Files guarded</div><div class="stat-value" id="ran-files">0</div><div class="stat-hint" id="ran-copies" data-i18n="ran_copies_hint">pre-change copies</div></div>
+        <div class="card stat danger"><div class="stat-label" data-i18n="ran_last">Last burst</div><div class="stat-value" id="ran-last">-</div><div class="stat-hint" id="ran-last-when"></div></div>
+        <div class="card stat warn"><div class="stat-label" data-i18n="ran_recoverable">Recoverable now</div><div class="stat-value" id="ran-recoverable">0</div><div class="stat-hint" data-i18n="ran_recoverable_hint">saved copies waiting</div></div>
+        <div class="card stat ok"><div class="stat-label" data-i18n="ran_action">Action on a burst</div><div class="stat-value" id="ran-action">-</div><div class="stat-hint" id="ran-window"></div></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h2 data-i18n="ran_burst_title">What the guard caught</h2></div>
+        <div id="ran-burst" class="ran-burst"></div>
+        <div class="row">
+          <button class="btn" id="btn-ran-resume" data-i18n="ran_resume">Resume the stopped process</button>
+          <button class="btn primary" id="btn-ran-restore" data-i18n="ran_restore_all">Restore every saved file</button>
+          <span class="result" id="ran-result"></span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h2 data-i18n="ran_recovery_title">Saved files</h2></div>
+        <table class="table" id="ran-table">
+          <thead><tr>
+            <th data-i18n="col_time">Time</th>
+            <th data-i18n="ran_burst_col">Burst</th>
+            <th data-i18n="col_original">Original path</th>
+            <th data-i18n="col_size">Size</th>
+            <th></th>
+          </tr></thead>
+          <tbody></tbody>
+        </table>
+        <div class="empty" id="ran-empty" data-i18n="ran_empty">Nothing has been saved yet. The guard keeps a copy of each watched file as it was before it changed.</div>
+      </div>
+    </section>
+
     <!-- QUARANTINE -->
     <section class="view" id="view-quarantine">
       <div class="notice">
@@ -261,6 +303,13 @@
           <label class="switch-row"><input type="checkbox" name="usb_block_suspicious"><span data-i18n="set_usb_suspicious">Also block suspicious files</span></label>
           <label class="switch-row"><input type="checkbox" name="scanner_defender"><span data-i18n="set_scanner_defender">Use Windows Defender as an extra engine</span></label>
           <label class="switch-row"><input type="checkbox" name="scanner_auto"><span data-i18n="set_scanner_auto">Scan the content of new files in the watched folders</span></label>
+          <label class="switch-row"><input type="checkbox" name="ransomware_enabled"><span data-i18n="set_ransom_on">Watch the folders for ransomware behaviour</span></label>
+          <div class="field"><label data-i18n="set_ransom_action">When a burst is detected</label>
+            <select class="input select" name="ransomware_action">
+              <option value="suspend">suspend the process (reversible)</option>
+              <option value="kill">kill the process</option>
+            </select>
+          </div>
         </div>
 
         <div class="row sticky-save">

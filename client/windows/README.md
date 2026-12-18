@@ -5,7 +5,7 @@ drive the moment it is plugged in, blocks what the drive carries before it can
 be opened, and reports every finding to the dashboard so it lands next to the
 WAF events.
 
-Version 1.3.0. Pure Python standard library, no third-party packages, no
+Version 1.4.0. Pure Python standard library, no third-party packages, no
 bundled secrets, and no driver to install.
 
 ## What it actually does
@@ -87,6 +87,52 @@ Nothing is ever deleted: blocked files are in
 `%LOCALAPPDATA%\Thertix\quarantine\` and come back with one click in the
 Quarantine tab.
 
+## Ransomware guard
+
+The folders you choose (default: Documents, Desktop, Downloads) are re-read
+every couple of seconds and compared with the previous pass. Mass modification
+or renaming is treated as encryption while it runs:
+
+1. the change counts are kept in a sliding window (default 10 seconds);
+2. the guard samples how many bytes every process has written
+   (`GetProcessIoCounters` on Windows, `/proc/<pid>/io` elsewhere), so "the
+   process that did it" is evidence, not a guess;
+3. a burst fires on **10 renames or extension changes** in the window, or on
+   30 files changed *and* a writer that pushed at least 4 MB;
+4. the writer is **suspended** (reversible) or killed, unless it is on the
+   protected list - the shell, editors, Office, backup and sync tools - or it
+   is the agent itself;
+5. every file the burst touched is put in a **recovery set**: the guard keeps a
+   copy of each watched file as it was before the change, and those copies are
+   moved aside for that burst (bounded: 20000 files, 1 GB, 20 MB per file);
+6. one critical event goes to the dashboard as `CLIENT/RANSOMWARE-BEHAVIOUR`,
+   and the recovery set is listed in the local UI with a Restore button.
+
+### What the demo actually measured
+
+A folder of 200 dummy files, the demo encryptor in `tools/ransomware_demo.py`,
+and the guard at its default one second poll:
+
+| Run | Files encrypted | What happened |
+| --- | --- | --- |
+| No guard, 0.02 s per file | **200 of 200** in 4.07 s | nothing stopped it |
+| Guard on, 0.02 s per file | **28 of 200** (14%) | the writer was suspended, 26 pre-change copies saved, all 26 restored |
+| Guard on, no delay (0.03 s for all 200) | **200 of 200** | the encryptor finished inside one poll interval: it was not stopped, but all 200 files were saved and all 200 came back with their original content |
+
+That last row is the honest limit: without a file system driver, a sub-second
+encryptor wins the race. The protection is behaviour plus a copy of the files,
+not prevention at the file system level. A driver-level product is the only
+thing that closes that window, and this client does not pretend to be one.
+
+Run it yourself:
+
+```
+python tools/ransomware_demo.py --setup "%USERPROFILE%\Documents\sentinel-demo" --files 200
+python tools/ransomware_demo.py --target "%USERPROFILE%\Documents\sentinel-demo" --delay 0.05
+```
+
+or double-click `demo-ransomware.bat`.
+
 ## Command line
 
 ```
@@ -96,6 +142,7 @@ run-thertix-agent.bat --devices           list removable drives
 run-thertix-agent.bat --scan C:\path      scan one file or folder and print the verdict
 run-thertix-agent.bat --scan-usb E:       scan a drive now, block what it finds
 run-thertix-agent.bat --self-test         run the test suite
+demo-ransomware.bat                       make 200 dummy files and encrypt them, to watch the guard react
 ```
 
 A single file you point at is blocked when it is malicious. A folder scan only
@@ -109,10 +156,13 @@ path always blocks.
 python tests/run_tests.py
 ```
 
-77 tests. The scanner, the USB policy and the drive scan, and the reporter are
-covered end to end: a real EICAR file, a real zip with a malicious entry, a
+92 tests. The scanner, the USB policy and the drive scan, the reporter and the
+ransomware guard are covered end to end: a real EICAR file, a real zip with a malicious entry, a
 real macro document, a real quarantine, and a fake ingest server that enforces
-the same field names and enums as `supabase/functions/ingest/index.ts`.
+the same field names and enums as `supabase/functions/ingest/index.ts`. The
+ransomware tests include a live run: a real encrypting process, the real guard,
+and assertions on how many files it got through, whether the process was
+actually stopped, and whether the copies come back.
 
 The Windows-only parts that cannot run in CI are the drive enumeration
 (`GetLogicalDriveStringsW`), the ACL-free blocking path and Defender. They are
@@ -133,3 +183,7 @@ Files added in 1.3.0: `thertix_agent/scanner.py`, `thertix_agent/signatures.json
 Changed: `watcher.py` (content scan, USB guard, reporter), `ui.py` (scan and
 device endpoints), `webui/` (Devices & scan view, dashboard settings),
 `config.py`, `rules.py`, `store.py`, `main.py`.
+
+Added in 1.4.0: `thertix_agent/ransomware.py`, `tests/test_ransomware.py`,
+`tools/ransomware_demo.py`, `demo-ransomware.bat`, the Ransomware guard view in
+`webui/`, and the `shadow` and `recovery` tables in `store.py`.

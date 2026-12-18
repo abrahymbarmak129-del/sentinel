@@ -117,3 +117,26 @@ moved.
 - Media files are counted, not hashed, unless `usb.hash_media` is on.
 - Limits per drive: `usb.max_files` (3000) and `usb.max_seconds` (120). The
   verdict records whether the scan stopped early.
+
+## Ransomware behaviour rule (1.4.0)
+
+| id | Default | Fires when |
+| --- | --- | --- |
+| `ransomware_behaviour` | critical | a burst in a watched folder: 10 renames or extension changes inside the window, or 30 files changed with a writer that pushed at least 4 MB |
+
+It is not a file rule, so it carries no single path: the event lists the burst,
+the writer (pid, name, bytes written) and how many files went into the recovery
+set. The dashboard row is named `CLIENT/RANSOMWARE-BEHAVIOUR`.
+
+Policy (`ransomware` section of the config):
+
+- `action`: `suspend` (default, reversible from the UI) or `kill`.
+- `protected_processes`: names that are never acted on. The shell, editors,
+  Office, backup and sync tools are already on the built-in list, and the agent
+  never acts on itself.
+- `rename_threshold` / `modify_threshold` / `write_bytes_threshold` /
+  `window_seconds`: the burst definition.
+- `shadow_max_files`, `shadow_max_bytes`, `shadow_max_file_bytes`: how much the
+  pre-change copies may cost.
+- `poll_seconds`: how often the folders are re-read. This is the window a fast
+  encryptor can exploit; it is the honest limit of doing this without a driver.

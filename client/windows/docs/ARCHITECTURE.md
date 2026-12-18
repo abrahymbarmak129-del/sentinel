@@ -69,3 +69,36 @@ Threads added:
 | `usb-guard` | poll for removable drives, scan a new one, block what it finds |
 | `reporter` | flush the event queue to the ingest function every 15 seconds |
 | `report-kick` | one short lived thread that flushes immediately after a detection, so the dashboard row appears at once |
+
+## 1.4.0: the ransomware behaviour guard
+
+```
+  snapshot_tree()  ->  diff_snapshots()  ->  BurstDetector.evaluate()
+        |                    |                        |
+   every poll          modified/renamed/        sliding window counts
+                       deleted/created          + writer bytes
+                                                     |
+                            ShadowStore.release() -> recovery set
+                                                     |
+                       suspend/kill_process()  ->  Detection -> Store -> Reporter
+```
+
+- `ransomware.py` holds the whole guard. `snapshot_tree`, `diff_snapshots`,
+  `pick_suspect` and the `ShadowStore` are pure enough to test anywhere; the
+  Windows-specific parts are `GetProcessIoCounters` and `NtSuspendProcess`, both
+  behind small functions that degrade to "no value" instead of raising.
+- The guard keeps a copy of each watched file as it was before it changed. On a
+  burst, the copies of the touched files move into `recovery/<burst id>/` and
+  are recorded in the `recovery` table, so the UI can put them back one by one
+  or all at once. Restore writes the original back and keeps the current file as
+  `<name>.before-restore`; nothing is ever deleted.
+- The agent's own process is excluded from writer attribution: it writes the
+  shadow copies of everything it sees, so on raw bytes it would always win.
+- `store.py` gained `shadow` and `recovery` tables; `report.py` maps the rule to
+  `CLIENT/RANSOMWARE-BEHAVIOUR`.
+
+Thread added:
+
+| Thread | Job |
+| --- | --- |
+| `ransomware-guard` | snapshot, diff, sample writers, decide, act, record, every `ransomware.poll_seconds` |
