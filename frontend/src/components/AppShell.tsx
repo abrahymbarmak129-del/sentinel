@@ -13,6 +13,7 @@ import {
   ShieldCheck,
   ScrollText,
   Crosshair,
+  Activity,
 } from 'lucide-react';
 import { Logo } from '@/components/Logo';
 import { PlatformModeBanner } from '@/components/PlatformModeBanner';
@@ -27,6 +28,7 @@ export type PageId =
   | 'ai'
   | 'waf'
   | 'audit'
+  | 'hard'
   | 'physical'
   | 'alerts'
   | 'defense'
@@ -45,6 +47,7 @@ const NAV_ITEMS: NavItem[] = [
   { id: 'ai', label: 'AI Analysis', icon: <Brain size={18} />, description: 'Model & agent' },
   { id: 'waf', label: 'WAF Protection', icon: <Flame size={18} />, description: 'Web firewall' },
   { id: 'audit', label: 'Audit Log', icon: <ScrollText size={18} />, description: 'Every verdict, in order' },
+  { id: 'hard', label: 'Hard Dashboard', icon: <Activity size={18} />, description: 'Three stations, one chain' },
   { id: 'physical', label: 'Physical Security', icon: <Cpu size={18} />, description: 'ESP32 devices' },
   { id: 'defense', label: 'Defense Control', icon: <ShieldCheck size={18} />, description: 'Modes & gateway' },
   { id: 'attacks', label: 'Attack Simulator', icon: <Crosshair size={18} />, description: 'Fire real payloads' },

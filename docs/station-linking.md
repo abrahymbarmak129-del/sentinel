@@ -151,3 +151,58 @@ within about 10 s of arriving, without a page reload.
 - Nothing writes an `automated_responses` row for a physical event, so the LCD
   still goes from `VERIFYING...` to `BREACH DETECTED` at 90 s unless the event
   is resolved or a response is marked `executed`.
+
+## Hard Dashboard: the three stations on one page
+
+`frontend/src/pages/HardDashboardPage.tsx` shows the platform as the three
+stations it is built from, and the chain that carries an event from a station
+press to a phone.
+
+| Station | Role name | What it is |
+| --- | --- | --- |
+| محطة العرض | `display` | The board: LCD, keypad, the verdict it shows |
+| محطة الفيزيكال | `physical` | Motion, door and tamper sensing |
+| الخزنة | `vault` | The safe: correct code, wrong code, forced opening |
+
+### Which station is which
+
+`public.station_roles` binds one `station_identifier` (the same string a
+station sends as `raw_payload.station`, and the same one in
+`hardware_devices.station_identifier`) to one role, per tenant. It is seeded
+empty on purpose: nothing guesses which board is on the table. An admin binds
+it from the card itself, and the card then reports that station only.
+
+### Connected means a fresh heartbeat
+
+The card does **not** read `hardware_devices.status`. It reads
+`last_heartbeat_at` and calls a station connected only inside 120 seconds.
+The status column said `online` for a board that had been quiet for six days,
+and a green light for a dead station is worse than a red one. A role with no
+binding says `no station bound`, never `connected`.
+
+### The alert path, and what it is allowed to claim
+
+A station event inserts into `security_events` (through `station_event` with
+the device token). A trigger, `trg_station_alert_fanout`, then:
+
+1. writes a `notifications` row, which is the alert on the site, and
+2. posts to the Telegram Bot API through `pg_net`, from the database, so the
+   message leaves whether or not anybody has the console open.
+
+Each attempt is recorded in `public.alert_deliveries` and shown on the page
+with the answer Telegram gave (`alert_delivery_status` joins `pg_net`'s
+response log). The statuses are honest: `skipped` when no token or chat id is
+set, `queued` until the HTTP answer arrives, `sent` only on HTTP 200, `failed`
+otherwise.
+
+### One bot token for the whole platform
+
+The token is a single setting: the Supabase Vault secret named
+`telegram_bot_token`. No committed file and no console field ever carries it;
+the sender reads it at send time. The Cyctex bot uses the same secret name, so
+one BotFather token serves both. The chat id is the only part set from the
+console (`alert_channels.chat_id`), because a chat id is not a secret.
+
+Until that secret exists, every station event is recorded with
+`telegram · skipped` and the chain panel says `no bot token`. Nothing on the
+page pretends a message went out.

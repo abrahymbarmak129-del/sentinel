@@ -8,6 +8,7 @@ import { AiPage } from '@/pages/AiPage';
 import { WafPage } from '@/pages/WafPage';
 import { AuditLogPage } from '@/pages/AuditLogPage';
 import { PhysicalPage } from '@/pages/PhysicalPage';
+import { HardDashboardPage } from '@/pages/HardDashboardPage';
 import { DefensePage } from '@/pages/DefensePage';
 import { AttackPage } from '@/pages/AttackPage';
 import { AlertsPage } from '@/pages/AlertsPage';
@@ -37,6 +38,7 @@ function AppContent() {
       {page === 'ai' && <AiPage />}
       {page === 'waf' && <WafPage />}
       {page === 'audit' && <AuditLogPage />}
+      {page === 'hard' && <HardDashboardPage />}
       {page === 'physical' && <PhysicalPage />}
       {page === 'defense' && <DefensePage />}
       {page === 'attacks' && <AttackPage />}
