@@ -116,7 +116,7 @@ and the guard at its default one second poll:
 | Run | Files encrypted | What happened |
 | --- | --- | --- |
 | No guard, 0.02 s per file | **200 of 200** in 4.07 s | nothing stopped it |
-| Guard on, 0.02 s per file | **28 of 200** (14%) | the writer was suspended, 26 pre-change copies saved, all 26 restored |
+| Guard on, 0.02 s per file | **31 of 200** (15%) | the writer was suspended, 29 pre-change copies saved, all 29 restored (a second identical run gave 28 and 26: the exact number moves with timing) |
 | Guard on, no delay (0.03 s for all 200) | **200 of 200** | the encryptor finished inside one poll interval: it was not stopped, but all 200 files were saved and all 200 came back with their original content |
 
 That last row is the honest limit: without a file system driver, a sub-second
