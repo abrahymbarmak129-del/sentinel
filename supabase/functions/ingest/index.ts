@@ -16,8 +16,40 @@ const supabaseUrl = Deno.env.get('SUPABASE_URL') ?? '';
 const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
 const anonKey = Deno.env.get('SUPABASE_ANON_KEY') ?? '';
 
-const serviceClient = supabaseUrl && serviceRoleKey
-  ? createClient(supabaseUrl, serviceRoleKey, { auth: { persistSession: false, autoRefreshToken: false } })
+/**
+ * The credentials this function accepts as "the service role".
+ *
+ * Supabase now issues project credentials through JWT signing keys and publishes them to edge
+ * functions as a JSON dictionary in SUPABASE_SECRET_KEYS. Older projects still get the single
+ * legacy key in SUPABASE_SERVICE_ROLE_KEY. Reading only the legacy variable is what broke
+ * ingest on 2026-12-12: the project moved to signing keys, the variable stopped matching, and
+ * every mirrored event was rejected with a 401 that the gateway swallowed. Accept both, so a
+ * rotated or migrated key cannot silently stop the platform recording attacks again.
+ */
+function serviceCredentials(): string[] {
+  const found: string[] = [];
+  const push = (value: unknown) => {
+    if (typeof value === 'string' && value.trim()) found.push(value.trim());
+    else if (Array.isArray(value)) value.forEach(push);
+    else if (value && typeof value === 'object') Object.values(value as Record<string, unknown>).forEach(push);
+  };
+  const raw = Deno.env.get('SUPABASE_SECRET_KEYS') ?? '';
+  if (raw) {
+    try {
+      push(JSON.parse(raw));
+    } catch {
+      // Not the JSON dictionary; fall through to the legacy key.
+    }
+  }
+  if (serviceRoleKey) push(serviceRoleKey);
+  return found;
+}
+
+const serviceKeys = serviceCredentials();
+const serviceKey = serviceKeys[0] ?? '';
+
+const serviceClient = supabaseUrl && serviceKey
+  ? createClient(supabaseUrl, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } })
   : null;
 const anonClient = supabaseUrl && anonKey
   ? createClient(supabaseUrl, anonKey, { auth: { persistSession: false, autoRefreshToken: false } })
@@ -179,8 +211,8 @@ async function authenticate(req: Request): Promise<{ ok: true; client: SupabaseC
   if (!header.startsWith('Bearer ')) return { ok: false, response: jsonError(401, 'Expected Authorization: Bearer <credential>.') };
   const token = header.slice(7).trim();
   if (!token) return { ok: false, response: jsonError(401, 'Missing bearer credential.') };
-  if (token === serviceRoleKey) return { ok: true, client: serviceClient!, userId: null };
   if (token === anonKey) return { ok: false, response: jsonError(401, 'The anon project key is not a user credential; use a signed-in user access token.') };
+  if (serviceKeys.includes(token)) return { ok: true, client: serviceClient!, userId: null };
   if (!anonClient || !serviceClient) return { ok: false, response: jsonError(500, 'Server misconfiguration.') };
 
   const { data, error } = await anonClient.auth.getUser(token);
@@ -209,7 +241,7 @@ async function auditIngest(route: string, table: string, userId: string | null) 
 Deno.serve(async (req: Request) => {
   if (req.method === 'OPTIONS') return new Response(null, { status: 200, headers: corsHeaders });
   if (req.method !== 'POST') return jsonError(405, 'Method not allowed. Use POST.');
-  if (!supabaseUrl || !serviceRoleKey || !anonKey || !serviceClient || !anonClient) return jsonError(500, 'Server misconfiguration.');
+  if (!supabaseUrl || !serviceKeys.length || !anonKey || !serviceClient || !anonClient) return jsonError(500, 'Server misconfiguration.');
 
   try {
     const auth = await authenticate(req);
