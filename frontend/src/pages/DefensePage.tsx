@@ -10,7 +10,11 @@ interface Status {
   events: Record<string, any>[];
 }
 
-const GATEWAY = (import.meta.env.VITE_GATEWAY_URL as string | undefined) ?? 'http://127.0.0.1:8600';
+// A deployed console is opened by someone sitting at their own machine, so the localhost
+// fallback is a dead target there. Track whether the build actually named a gateway and say so
+// on the page instead of leaving a token box that cannot work.
+const CONFIGURED_GATEWAY = import.meta.env.VITE_GATEWAY_URL as string | undefined;
+const GATEWAY = CONFIGURED_GATEWAY ?? 'http://127.0.0.1:8600';
 
 const MODES: { id: Mode; label: string; desc: string; color: string; icon: JSX.Element }[] = [
   { id: 'normal', label: 'Normal', desc: 'Standard rules. Restores the protected app after an emergency.', color: '#22c55e', icon: <Shield size={22} /> },
@@ -54,6 +58,18 @@ export function DefensePage() {
     <div className="space-y-6">
       <SectionHeader title="Defense Control" description={`Gateway: ${GATEWAY}. Switch protection mode, review bans and approve pending responses.`} icon={<ShieldCheck size={20} />}
         actions={<button className="btn-primary flex items-center gap-2" onClick={refresh}><RefreshCw size={14} /> Refresh</button>} />
+
+      {!CONFIGURED_GATEWAY && (
+        <div className="card p-5 border-warning/30">
+          <p className="text-sm font-semibold text-warning">No gateway is configured in this build</p>
+          <p className="text-xs text-[#8b9bb4] mt-1">
+            This bundle was built without VITE_GATEWAY_URL, so there is no gateway to control from
+            here: the fallback address (127.0.0.1:8600) is the machine of whoever opened the page.
+            The WAF page and the audit log still show everything the gateway has already recorded.
+            To drive a live gateway, build with VITE_GATEWAY_URL set to its URL.
+          </p>
+        </div>
+      )}
 
       {!status && (
         <div className="card p-5 space-y-3">
