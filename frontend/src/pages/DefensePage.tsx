@@ -10,11 +10,13 @@ interface Status {
   events: Record<string, any>[];
 }
 
-// A deployed console is opened by someone sitting at their own machine, so the localhost
-// fallback is a dead target there. Track whether the build actually named a gateway and say so
-// on the page instead of leaving a token box that cannot work.
-const CONFIGURED_GATEWAY = import.meta.env.VITE_GATEWAY_URL as string | undefined;
-const GATEWAY = CONFIGURED_GATEWAY ?? 'http://127.0.0.1:8600';
+// Where the gateway lives is an operator setting, not a build constant: at a demo the gateway
+// runs on the operator's own laptop, so the console has to point at an address the operator
+// types in. It is saved in this browser, so it survives a reload on demo day. A visitor who has
+// not set one sees "no gateway configured" instead of a dead localhost target.
+const BUILD_GATEWAY = import.meta.env.VITE_GATEWAY_URL as string | undefined;
+const GATEWAY_KEY = 'sentinel_gateway_url';
+const GATEWAY_HINT = 'http://127.0.0.1:8600';
 
 const MODES: { id: Mode; label: string; desc: string; color: string; icon: JSX.Element }[] = [
   { id: 'normal', label: 'Normal', desc: 'Standard rules. Restores the protected app after an emergency.', color: '#22c55e', icon: <Shield size={22} /> },
@@ -24,12 +26,40 @@ const MODES: { id: Mode; label: string; desc: string; color: string; icon: JSX.E
 
 export function DefensePage() {
   const [token, setToken] = useState(() => sessionStorage.getItem('sentinel_ctl') ?? '');
+  const [gatewayUrl, setGatewayUrl] = useState(() => (localStorage.getItem(GATEWAY_KEY) ?? BUILD_GATEWAY ?? '').replace(/\/+$/, ''));
+  const [draftUrl, setDraftUrl] = useState(() => (localStorage.getItem(GATEWAY_KEY) ?? BUILD_GATEWAY ?? '').replace(/\/+$/, ''));
+  const [link, setLink] = useState<'none' | 'checking' | 'ok' | 'fail'>('none');
+  const [linkDetail, setLinkDetail] = useState<string | null>(null);
   const [status, setStatus] = useState<Status | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
+  // Health is the one endpoint the gateway answers without a token, so it is what the status
+  // light reports: reachable, not "authorised".
+  const probe = useCallback(async () => {
+    if (!gatewayUrl) { setLink('none'); setLinkDetail(null); setStatus(null); return; }
+    setLink('checking');
+    try {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 4000);
+      const r = await fetch(`${gatewayUrl}/__sentinel/health`, { signal: ctrl.signal });
+      clearTimeout(timer);
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      const j = await r.json();
+      setLink('ok');
+      setLinkDetail(j.mode ? `mode: ${j.mode}` : null);
+    } catch (e) {
+      setLink('fail');
+      setLinkDetail((e as Error).message);
+      setStatus(null);
+    }
+  }, [gatewayUrl]);
+
+  useEffect(() => { probe(); const t = setInterval(probe, 15000); return () => clearInterval(t); }, [probe]);
+
   const call = useCallback(async (path: string, body?: unknown) => {
-    const r = await fetch(`${GATEWAY}/__sentinel/${path}`, {
+    if (!gatewayUrl) throw new Error('no gateway configured');
+    const r = await fetch(`${gatewayUrl}/__sentinel/${path}`, {
       method: body ? 'POST' : 'GET',
       headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
       body: body ? JSON.stringify(body) : undefined,
@@ -37,12 +67,12 @@ export function DefensePage() {
     const j = await r.json();
     if (!r.ok) throw new Error(j.error ?? `HTTP ${r.status}`);
     return j;
-  }, [token]);
+  }, [token, gatewayUrl]);
 
   const refresh = useCallback(async () => {
-    if (!token) return;
+    if (!token || !gatewayUrl || link === 'fail') return;
     try { setStatus(await call('status')); setError(null); } catch (e) { setError((e as Error).message); }
-  }, [call, token]);
+  }, [call, token, gatewayUrl, link]);
 
   useEffect(() => { refresh(); const t = setInterval(refresh, 3000); return () => clearInterval(t); }, [refresh]);
 
@@ -54,22 +84,61 @@ export function DefensePage() {
   }
   async function act(path: string, body: unknown) { try { await call(path, body); await refresh(); } catch (e) { setError((e as Error).message); } }
 
+  function saveGateway() {
+    const clean = draftUrl.trim().replace(/\/+$/, '');
+    setGatewayUrl(clean);
+    setStatus(null);
+    setError(null);
+    if (clean) localStorage.setItem(GATEWAY_KEY, clean);
+    else localStorage.removeItem(GATEWAY_KEY);
+  }
+
+  const linkStyle =
+    link === 'ok' ? 'bg-success/10 border-success/25 text-success'
+    : link === 'fail' ? 'bg-error/10 border-error/25 text-error'
+    : link === 'checking' ? 'bg-warning/10 border-warning/25 text-warning'
+    : 'bg-white/5 border-white/10 text-[#8b9bb4]';
+
   return (
     <div className="space-y-6">
-      <SectionHeader title="Defense Control" description={`Gateway: ${GATEWAY}. Switch protection mode, review bans and approve pending responses.`} icon={<ShieldCheck size={20} />}
+      <SectionHeader title="Defense Control" description={`Gateway: ${gatewayUrl || 'not configured'}. Switch protection mode, review bans and approve pending responses.`} icon={<ShieldCheck size={20} />}
         actions={<button className="btn-primary flex items-center gap-2" onClick={refresh}><RefreshCw size={14} /> Refresh</button>} />
 
-      {!CONFIGURED_GATEWAY && (
-        <div className="card p-5 border-warning/30">
-          <p className="text-sm font-semibold text-warning">No gateway is configured in this build</p>
-          <p className="text-xs text-[#8b9bb4] mt-1">
-            This bundle was built without VITE_GATEWAY_URL, so there is no gateway to control from
-            here: the fallback address (127.0.0.1:8600) is the machine of whoever opened the page.
-            The WAF page and the audit log still show everything the gateway has already recorded.
-            To drive a live gateway, build with VITE_GATEWAY_URL set to its URL.
-          </p>
+      <div className="card p-5 space-y-3">
+        <div className="flex flex-wrap items-end gap-3">
+          <div className="flex-1 min-w-[260px]">
+            <label className="text-xs font-medium text-[#8b9bb4] uppercase tracking-wider">Gateway address</label>
+            <input
+              value={draftUrl}
+              onChange={(e) => setDraftUrl(e.target.value)}
+              onKeyDown={(e) => { if (e.key === 'Enter') saveGateway(); }}
+              placeholder={GATEWAY_HINT}
+              className="mt-1 w-full rounded-md bg-[#0b1220] border border-[#1e2a3d] px-3 py-2 text-sm text-[#e6edf5] font-mono"
+            />
+          </div>
+          <button className="btn-primary" onClick={saveGateway} disabled={draftUrl.trim().replace(/\/+$/, '') === gatewayUrl}>
+            {gatewayUrl ? 'Save' : 'Connect'}
+          </button>
+          <div className={`flex items-center gap-2 px-3 py-2 rounded-lg border text-xs font-medium ${linkStyle}`}>
+            <span className={`w-2 h-2 rounded-full ${
+              link === 'ok' ? 'bg-success' : link === 'fail' ? 'bg-error' : link === 'checking' ? 'bg-warning' : 'bg-[#5a6a82]'
+            }`} />
+            {link === 'ok' ? 'Gateway reachable' : link === 'fail' ? 'Gateway unreachable' : link === 'checking' ? 'Checking...' : 'No gateway configured'}
+            {linkDetail ? <span className="text-[#8b9bb4] font-normal">({linkDetail})</span> : null}
+          </div>
         </div>
-      )}
+        <p className="text-xs text-[#5a6a82]">
+          {gatewayUrl
+            ? 'Saved in this browser only. On demo day this is the address of the gateway running on your own machine.'
+            : `No gateway configured yet. Enter the address of the Sentinel gateway you are running, for example ${GATEWAY_HINT} on your own machine, then press Connect. Until then this page has nothing to control; the WAF page and the audit log still show everything the gateway has already recorded.`}
+        </p>
+        {link === 'fail' && (
+          <p className="text-xs text-error">
+            Could not reach {gatewayUrl}/__sentinel/health. Check that the gateway is running, that the
+            address is right, and that its CORS origin allows this page.
+          </p>
+        )}
+      </div>
 
       {!status && (
         <div className="card p-5 space-y-3">
