@@ -9,6 +9,7 @@ import { WafPage } from '@/pages/WafPage';
 import { AuditLogPage } from '@/pages/AuditLogPage';
 import { PhysicalPage } from '@/pages/PhysicalPage';
 import { DefensePage } from '@/pages/DefensePage';
+import { AttackPage } from '@/pages/AttackPage';
 import { AlertsPage } from '@/pages/AlertsPage';
 import { LoadingState } from '@/components/States';
 import { OPEN_ACCESS } from '@/lib/access';
@@ -38,6 +39,7 @@ function AppContent() {
       {page === 'audit' && <AuditLogPage />}
       {page === 'physical' && <PhysicalPage />}
       {page === 'defense' && <DefensePage />}
+      {page === 'attacks' && <AttackPage />}
       {page === 'alerts' && <AlertsPage />}
     </AppShell>
   );

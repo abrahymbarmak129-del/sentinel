@@ -12,6 +12,7 @@ import {
   ChevronDown,
   ShieldCheck,
   ScrollText,
+  Crosshair,
 } from 'lucide-react';
 import { Logo } from '@/components/Logo';
 import { PlatformModeBanner } from '@/components/PlatformModeBanner';
@@ -28,7 +29,8 @@ export type PageId =
   | 'audit'
   | 'physical'
   | 'alerts'
-  | 'defense';
+  | 'defense'
+  | 'attacks';
 
 interface NavItem {
   id: PageId;
@@ -45,6 +47,7 @@ const NAV_ITEMS: NavItem[] = [
   { id: 'audit', label: 'Audit Log', icon: <ScrollText size={18} />, description: 'Every verdict, in order' },
   { id: 'physical', label: 'Physical Security', icon: <Cpu size={18} />, description: 'ESP32 devices' },
   { id: 'defense', label: 'Defense Control', icon: <ShieldCheck size={18} />, description: 'Modes & gateway' },
+  { id: 'attacks', label: 'Attack Simulator', icon: <Crosshair size={18} />, description: 'Fire real payloads' },
   { id: 'alerts', label: 'Alerts', icon: <Bell size={18} />, description: 'Notifications' },
 ];
 
