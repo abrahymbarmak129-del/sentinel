@@ -1,0 +1,6 @@
+# Runtime configuration: INGEST_URL, INGEST_TOKEN, CONTROL_TOKEN, CONTROL_TOKENS,
+# LLM_API_KEY, N8N_WEBHOOK_URL. Never commit these.
+.env
+.env.local
+.env.*
+!*.example

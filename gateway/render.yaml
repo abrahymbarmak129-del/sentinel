@@ -10,3 +10,10 @@ services:
         generateValue: true   # Render creates a random control token; grab it from the dashboard
       - key: CORS_ORIGIN
         value: "*"
+      # The Supabase mirror. Without these two the gateway still blocks, but nothing
+      # reaches security_events or waf_events and the dashboard stays frozen.
+      # sync: false means "ask for the value in the Render dashboard, never store it here".
+      - key: INGEST_URL
+        sync: false
+      - key: INGEST_TOKEN
+        sync: false

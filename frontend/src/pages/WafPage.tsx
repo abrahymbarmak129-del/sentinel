@@ -4,17 +4,20 @@ import { StatCard } from '@/components/StatCard';
 import { LoadingState, EmptyState } from '@/components/States';
 import { SeverityBadge } from '@/components/Badges';
 import { BarChart } from '@/components/Charts';
-import { useWafEvents, useWafRules } from '@/hooks/useData';
+import { useWafEvents, useWafRules, useWafCounts } from '@/hooks/useData';
 import { formatDateTime, timeAgo } from '@/lib/format';
 
 export function WafPage() {
   const { data: events, loading: eventsLoading } = useWafEvents(100);
+  const { counts } = useWafCounts();
   const { data: rules, loading: rulesLoading } = useWafRules();
 
-  const blockedCount = events.filter((e) => e.action_taken === 'blocked').length;
-  const monitoredCount = events.filter((e) => e.action_taken === 'monitored' || e.action_taken === 'logged').length;
-  const criticalCount = events.filter((e) => e.severity === 'critical' || e.severity === 'high').length;
-  const activeRules = rules.filter((r) => r.is_enabled).length;
+  // The table and the action chart below work from the newest 100 rows; the cards
+  // above use `counts`, which is the database's own exact count for the whole table.
+  const actionCounts = events.reduce<Record<string, number>>((acc, e) => {
+    acc[e.action_taken] = (acc[e.action_taken] ?? 0) + 1;
+    return acc;
+  }, {});
 
   const topIps = events.reduce<Record<string, number>>((acc, e) => {
     if (e.source_ip) acc[e.source_ip] = (acc[e.source_ip] ?? 0) + 1;
@@ -24,10 +27,7 @@ export function WafPage() {
     .slice(0, 8)
     .map(([label, value]) => ({ label, value, color: '#ef4444' }));
 
-  const actionCounts = events.reduce<Record<string, number>>((acc, e) => {
-    acc[e.action_taken] = (acc[e.action_taken] ?? 0) + 1;
-    return acc;
-  }, {});
+  const activeRules = rules.filter((r) => r.is_enabled).length;
 
   return (
     <div className="space-y-6">
@@ -60,19 +60,19 @@ export function WafPage() {
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <StatCard
           label="Total WAF Events"
-          value={events.length}
+          value={counts.total}
           icon={<Activity size={20} />}
           accentColor="#00d4ff"
         />
         <StatCard
           label="Blocked Requests"
-          value={blockedCount}
+          value={counts.blocked}
           icon={<Ban size={20} />}
           accentColor="#ef4444"
         />
         <StatCard
           label="High/Critical"
-          value={criticalCount}
+          value={counts.highCritical}
           icon={<Flame size={20} />}
           accentColor="#dc2626"
         />
