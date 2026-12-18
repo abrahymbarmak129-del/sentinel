@@ -20,11 +20,11 @@ What this actually does, in order, when a removable drive is plugged in:
 
 What this is not: a kernel filter driver. There is a window of a few seconds
 between the drive appearing and the scan reaching a given file, and this code
-cannot stop a program that is already running from reading the drive. Real
-anti-virus products hook the file system for that; Windows Defender's
-real-time protection is what covers that window if it is switched on. Say that
-out loud if a judge asks, because claiming otherwise is the one thing that
-would make the whole demo worthless.
+cannot stop a program that is already running from reading the drive. Tools
+that hook the file system cover that window; here, Windows Defender's
+real-time protection is what covers it, if it is switched on. Say that out loud
+if a judge asks, because claiming otherwise is the one thing that would make
+the whole demo worthless.
 
 `plan_block()` is a pure function of the findings and the config, so the
 policy is unit tested on any operating system (tests/test_usb.py).

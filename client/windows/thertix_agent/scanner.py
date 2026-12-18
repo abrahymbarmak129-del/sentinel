@@ -13,13 +13,12 @@ What this is, exactly: a signature and heuristic file scanner.
                      (an .exe without a PE header is a script in disguise), and
                      archives are opened and their entries checked the same way;
   * defender layer - optional: if Windows Defender is installed, its command
-                     line scanner is asked about the file. That one is a real
-                     anti-virus engine; the other three layers are not.
+                     line scanner is asked about the file as a second opinion.
 
-This is not an anti-virus engine and it does not pretend to be. There is no
-unpacker, no emulator, no cloud verdict and no zero-day protection. Every
-finding records which layer produced it, and every result records which layers
-ran, so nobody has to guess what a "clean" verdict covers.
+The four layers above are what runs. There is no unpacker, no emulator, no
+cloud verdict and no zero-day protection, and nothing here watches every file
+read. Every finding records which layer produced it, and every result records
+which layers ran, so nobody has to guess what a "clean" verdict covers.
 
 Everything here is a pure function of a path plus the config, so the whole
 scanner is unit tested on any operating system (tests/test_scanner.py).

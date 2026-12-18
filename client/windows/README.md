@@ -15,7 +15,7 @@ bundled secrets, and no driver to install.
 | Hash | SHA-256 of the whole file against a local signature list (`thertix_agent/signatures.json`) | Real signature matching. One shipped signature: the EICAR test file, which every engine detects. Add your own hashes to that file. |
 | Content | Reads the file as text and matches 19 rules that describe droppers, script hosts, macro autoexec, autorun files and ransomware staging commands | Heuristic. Strong patterns (PowerShell download cradle, `certutil -urlcache`, `regsvr32 /i:http`, `vssadmin delete shadows`) block on their own; weak ones only mark a file suspicious. |
 | Structure | Checks a file against what its extension claims, opens zip-based archives and macro documents and checks their entries | Heuristic, but deterministic: an `.exe` with no PE header is not a program, and a `.docm` with `AutoOpen` + `Shell` is not a document. |
-| Windows Defender | Runs `MpCmdRun.exe -Scan -ScanType 3 -File <path>` when Defender is installed | A real anti-virus engine, used as an extra opinion. It is optional, and it is off on a machine without Defender. |
+| Windows Defender | Runs `MpCmdRun.exe -Scan -ScanType 3 -File <path>` when Defender is installed | Microsoft's own scanner, used as an extra opinion. Optional, and off on a machine without Defender. |
 
 A file is **malicious** at a score of 50 or more, or on any signature hit.
 **Suspicious** starts at 25. One rule can be switched off by id from the config
@@ -32,8 +32,9 @@ falls apart in one question:
 - **No unpacker, no emulator, no cloud verdict.** A packed sample, a new
   variant or a clean-looking dropper can pass. That is why every result says
   which layers ran and which rule fired.
-- **Not a full anti-virus product.** It scans on demand, on new files in the
-  watched folders, and on removable drives. It does not scan every read.
+- **Not a full protection suite.** It scans on demand, on new files in the
+  watched folders, and on removable drives. It does not scan every read, and it
+  has no driver of its own.
 - **Mobile is file scanning only**, because a USB drive does not work that way
   on a phone.
 
