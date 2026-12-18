@@ -1,0 +1,71 @@
+{
+  "platform": {
+    "base_url": "https://dxvzkmrxzuouzadqppor.supabase.co",
+    "publishable_key": "sb_publishable_wI5SEDOzmyE5uTRl7aSElg_cc6nyGEV",
+    "events_table": "security_events",
+    "auth_email": "abrahymbarmak129@gmail.com",
+    "device_name": "",
+    "sync_interval_seconds": 60,
+    "batch_size": 50,
+    "open_access": true
+  },
+  "ingest": {
+    "enabled": true,
+    "url": "https://dxvzkmrxzuouzadqppor.supabase.co/functions/v1/ingest",
+    "token_env": "THERTIX_INGEST_TOKEN",
+    "token": "",
+    "device_name": "",
+    "interval_seconds": 15,
+    "batch_size": 20
+  },
+  "agent": {
+    "scan_interval_seconds": 20,
+    "file_scan_interval_seconds": 30,
+    "watch_folders": ["Downloads", "Desktop", "Documents", "Temp"],
+    "quarantine_min_severity": "high",
+    "notify": true,
+    "notify_min_severity": "medium",
+    "ui_port": 8787,
+    "language": "en"
+  },
+  "scanner": {
+    "enabled": true,
+    "use_defender": true,
+    "defender_timeout_seconds": 90,
+    "max_scan_bytes": 8388608,
+    "block_score": 50,
+    "warn_score": 25,
+    "hash_media": false,
+    "tree_max_files": 3000,
+    "tree_max_seconds": 120,
+    "signature_file": "",
+    "disabled_content_rules": [],
+    "auto_scan_new_files": true
+  },
+  "usb": {
+    "enabled": true,
+    "poll_seconds": 2,
+    "auto_scan": true,
+    "scan_on_start": true,
+    "block_malicious": true,
+    "block_suspicious": false,
+    "block_autorun": true,
+    "max_files": 3000,
+    "max_seconds": 120,
+    "use_defender": true,
+    "include_fixed": false
+  },
+  "detection": {
+    "disabled_rules": [],
+    "severity_overrides": {},
+    "allowed_ports": [80, 443, 53, 123, 22, 25, 465, 587, 993, 995, 143, 8080, 8443, 3478, 5222, 5223, 5228],
+    "max_file_bytes": 268435456
+  },
+  "reputation": {
+    "enabled": false,
+    "provider": "virustotal",
+    "api_key_env": "THERTIX_VT_API_KEY",
+    "cache_ttl_hours": 168,
+    "timeout_seconds": 10
+  }
+}

@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Thertix Endpoint Agent</title>
+<!--THERTIX BOOTSTRAP-->
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand">
+      <svg viewBox="0 0 24 24" class="brand-mark" aria-hidden="true">
+        <path d="M12 2.2 20.4 5v6.1c0 5-3.4 9.4-8.4 10.7-5-1.3-8.4-5.7-8.4-10.7V5L12 2.2Z" fill="none" stroke="currentColor" stroke-width="1.6"/>
+        <path d="M8.3 12.1l2.6 2.6 4.8-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <div>
+        <div class="brand-name">Thertix</div>
+        <div class="brand-sub" data-i18n="brand_sub">Endpoint Agent</div>
+      </div>
+    </div>
+    <nav class="nav" id="nav">
+      <button class="nav-item active" data-view="overview"><span class="dot"></span><span data-i18n="nav_overview">Overview</span></button>
+      <button class="nav-item" data-view="events"><span class="dot"></span><span data-i18n="nav_events">Events</span><span class="badge" id="nav-event-badge"></span></button>
+      <button class="nav-item" data-view="devices"><span class="dot"></span><span data-i18n="nav_devices">Devices &amp; scan</span><span class="badge" id="nav-device-badge"></span></button>
+      <button class="nav-item" data-view="quarantine"><span class="dot"></span><span data-i18n="nav_quarantine">Quarantine</span><span class="badge" id="nav-quar-badge"></span></button>
+      <button class="nav-item" data-view="rules"><span class="dot"></span><span data-i18n="nav_rules">Detection rules</span></button>
+      <button class="nav-item" data-view="settings"><span class="dot"></span><span data-i18n="nav_settings">Settings</span></button>
+    </nav>
+    <div class="side-foot">
+      <div class="status-pill" id="status-pill"><span class="pulse"></span><span data-i18n="status_starting">Starting</span></div>
+      <div class="version" id="version"></div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <div>
+        <h1 id="page-title" data-i18n="nav_overview">Overview</h1>
+        <p class="sub" id="page-sub"></p>
+      </div>
+      <div class="topbar-actions">
+        <div class="sync-chip" id="sync-chip" title=""><span class="sync-dot"></span><span id="sync-text">-</span></div>
+        <div class="lang-switch" role="group" aria-label="Language">
+          <button data-lang="en" class="lang-btn active">EN</button>
+          <button data-lang="ar" class="lang-btn">AR</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- OVERVIEW -->
+    <section class="view active" id="view-overview">
+      <div class="cards">
+        <div class="card stat"><div class="stat-label" data-i18n="stat_events">Events in 24h</div><div class="stat-value" id="stat-events">0</div><div class="stat-hint" data-i18n="stat_events_hint">All severities</div></div>
+        <div class="card stat danger"><div class="stat-label" data-i18n="stat_critical">Critical / High</div><div class="stat-value" id="stat-critical">0</div><div class="stat-hint" data-i18n="stat_critical_hint">Needs a look</div></div>
+        <div class="card stat warn"><div class="stat-label" data-i18n="stat_quarantined">Quarantined</div><div class="stat-value" id="stat-quarantined">0</div><div class="stat-hint" data-i18n="stat_quarantined_hint">Moved, never deleted</div></div>
+        <div class="card stat ok"><div class="stat-label" data-i18n="stat_pending">Waiting to sync</div><div class="stat-value" id="stat-pending">0</div><div class="stat-hint" data-i18n="stat_pending_hint">Queued offline</div></div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-head"><h2 data-i18n="severity_title">Last 24 hours by severity</h2></div>
+          <div class="sev-bars" id="sev-bars"></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h2 data-i18n="health_title">What the agent is watching</h2></div>
+          <div class="health" id="health"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2 data-i18n="recent_title">Recent detections</h2>
+          <button class="btn ghost" data-goto="events" data-i18n="see_all">See all</button>
+        </div>
+        <div class="event-list" id="recent-events"></div>
+      </div>
+    </section>
+
+    <!-- EVENTS -->
+    <section class="view" id="view-events">
+      <div class="toolbar">
+        <input class="input" id="event-search" data-i18n-ph="search_events" placeholder="Search events">
+        <select class="input select" id="event-severity">
+          <option value="" data-i18n="all_severities">All severities</option>
+          <option value="critical">Critical</option>
+          <option value="high">High</option>
+          <option value="medium">Medium</option>
+          <option value="low">Low</option>
+          <option value="info">Info</option>
+        </select>
+        <button class="btn" id="btn-scan" data-i18n="scan_now">Scan now</button>
+      </div>
+      <div class="card flush">
+        <table class="table" id="events-table">
+          <thead><tr>
+            <th data-i18n="col_time">Time</th>
+            <th data-i18n="col_severity">Severity</th>
+            <th data-i18n="col_rule">Rule</th>
+            <th data-i18n="col_subject">Subject</th>
+            <th data-i18n="col_detail">Detail</th>
+            <th></th>
+          </tr></thead>
+          <tbody></tbody>
+        </table>
+        <div class="empty" id="events-empty" data-i18n="no_events">No events yet. The agent is watching.</div>
+      </div>
+    </section>
+
+    <!-- DEVICES & SCAN -->
+    <section class="view" id="view-devices">
+      <div class="notice">
+        <strong data-i18n="dev_engines_title">What is doing the scanning</strong>
+        <span id="scan-engines" class="mono"></span>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h2 data-i18n="dev_scan_title">Scan a file or a folder now</h2></div>
+        <p class="muted" data-i18n="dev_scan_hint">Paste a path, or the letter of a drive. A malicious file is moved to quarantine straight away; a suspicious one is only reported.</p>
+        <div class="toolbar">
+          <input class="input" id="scan-path" data-i18n-ph="dev_scan_ph" placeholder="C:\\Users\\me\\Downloads\\invoice.pdf.exe" spellcheck="false">
+          <button class="btn primary" id="btn-scan-path" data-i18n="dev_scan_go">Scan</button>
+          <label class="switch-row"><input type="checkbox" id="scan-defender" checked><span data-i18n="dev_use_defender">Also ask Windows Defender</span></label>
+          <label class="switch-row"><input type="checkbox" id="scan-block"><span data-i18n="dev_block_found">Block what a folder scan finds</span></label>
+        </div>
+        <div class="result" id="scan-result"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h2 data-i18n="dev_usb_title">Removable drives</h2></div>
+        <table class="table" id="usb-table">
+          <thead><tr>
+            <th data-i18n="dev_drive">Drive</th>
+            <th data-i18n="dev_label">Label</th>
+            <th data-i18n="dev_verdict">Verdict</th>
+            <th data-i18n="dev_files">Files</th>
+            <th data-i18n="dev_scanned_at">Scanned</th>
+            <th></th>
+          </tr></thead>
+          <tbody></tbody>
+        </table>
+        <div class="empty" id="usb-empty" data-i18n="dev_usb_empty">No removable drive has been seen yet. Plug one in: it is scanned and blocked before you can open anything on it.</div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h2 data-i18n="dev_recent_title">Recent scans</h2></div>
+        <div class="event-list" id="scan-recent"></div>
+      </div>
+    </section>
+
+    <!-- QUARANTINE -->
+    <section class="view" id="view-quarantine">
+      <div class="notice">
+        <strong data-i18n="quar_note_title">Files are moved, never deleted.</strong>
+        <span data-i18n="quar_note_body">Restore puts the file back at its original path. The folder is listed below.</span>
+        <code id="quar-dir"></code>
+      </div>
+      <div class="card flush">
+        <table class="table" id="quar-table">
+          <thead><tr>
+            <th data-i18n="col_time">Time</th>
+            <th data-i18n="col_original">Original path</th>
+            <th data-i18n="col_rule">Rule</th>
+            <th data-i18n="col_size">Size</th>
+            <th data-i18n="col_sha">SHA-256</th>
+            <th></th>
+          </tr></thead>
+          <tbody></tbody>
+        </table>
+        <div class="empty" id="quar-empty" data-i18n="no_quar">Nothing in quarantine.</div>
+      </div>
+    </section>
+
+    <!-- RULES -->
+    <section class="view" id="view-rules">
+      <p class="lead" data-i18n="rules_lead">Every rule can be switched off or have its severity changed. Changes apply on the next scan.</p>
+      <div class="rules" id="rules-list"></div>
+    </section>
+
+    <!-- SETTINGS -->
+    <section class="view" id="view-settings">
+      <form id="settings-form" class="settings" autocomplete="off">
+        <div class="card">
+          <div class="card-head"><h2 data-i18n="set_platform">Thertix platform</h2></div>
+          <p class="muted" data-i18n="set_platform_hint">The Supabase project the agent reports to. The publishable key is the public client key; the signed in account authorises the writes.</p>
+          <div class="field"><label data-i18n="set_base_url">Platform URL</label><input class="input" name="base_url" placeholder="https://your-project.supabase.co" autocapitalize="off" spellcheck="false"></div>
+          <div class="field"><label data-i18n="set_table">Events table</label><input class="input" name="events_table" placeholder="security_events"></div>
+          <div class="field"><label data-i18n="set_device">Device name</label><input class="input" name="device_name" placeholder="my-laptop"></div>
+          <div class="field"><label data-i18n="set_pubkey">Publishable key</label><input class="input" name="publishable_key" placeholder="sb_publishable_..." spellcheck="false"><span class="hint" data-i18n="set_pubkey_hint">Public client key, safe to ship with the app. It is not the secret service key.</span></div>
+        </div>
+
+        <div class="card" id="auth-card">
+          <div class="card-head"><h2 data-i18n="signin_title">Sign in to Thertix</h2></div>
+          <p class="muted" data-i18n="signin_hint">Use the account you already have. The password opens a session and is not stored; only the refresh token stays on this PC, encrypted for your Windows user.</p>
+          <div class="field"><label data-i18n="signin_email">Email</label><input class="input" name="auth_email" type="email" autocomplete="username" spellcheck="false"></div>
+          <div class="field"><label data-i18n="signin_password">Password</label><input class="input" name="auth_password" type="password" autocomplete="current-password"></div>
+          <div class="row">
+            <button type="button" class="btn primary" id="btn-signin" data-i18n="signin_do">Sign in</button>
+            <button type="button" class="btn" id="btn-signout" data-i18n="signin_out">Sign out</button>
+            <span class="result" id="auth-result"></span>
+          </div>
+          <div class="row">
+            <button type="button" class="btn" id="btn-test" data-i18n="test_conn">Test connection</button>
+            <button type="button" class="btn" id="btn-sync" data-i18n="sync_now">Sync now</button>
+            <span class="result" id="conn-result"></span>
+          </div>
+        </div>
+
+        <div class="card" id="open-access-card" style="display:none">
+          <div class="card-head"><h2>Open access</h2></div>
+          <p class="muted">This build runs without a sign-in: no account, no password, nothing stored on this PC. It sends detections with the publishable key and the platform's row level security decides what it may write. To require a sign-in again, set <code>open_access</code> to <code>false</code> in the platform settings.</p>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><h2 data-i18n="set_agent">Agent</h2></div>
+          <div class="field"><label data-i18n="set_scan">Process scan every (seconds)</label><input class="input" name="scan_interval_seconds" type="number" min="5" max="600"></div>
+          <div class="field"><label data-i18n="set_fscan">File scan every (seconds)</label><input class="input" name="file_scan_interval_seconds" type="number" min="5" max="3600"></div>
+          <div class="field"><label data-i18n="set_qsev">Quarantine from severity</label>
+            <select class="input select" name="quarantine_min_severity">
+              <option value="critical">Critical</option><option value="high">High</option>
+              <option value="medium">Medium</option><option value="low">Low</option>
+            </select>
+          </div>
+          <div class="field"><label data-i18n="set_nsev">Warn from severity</label>
+            <select class="input select" name="notify_min_severity">
+              <option value="critical">Critical</option><option value="high">High</option>
+              <option value="medium">Medium</option><option value="low">Low</option>
+            </select>
+          </div>
+          <div class="field checks" id="watch-folders"></div>
+          <label class="switch-row"><input type="checkbox" name="notify"><span data-i18n="set_notify">Show desktop warnings</span></label>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><h2 data-i18n="set_rep">Hash reputation (optional)</h2></div>
+          <p class="muted" data-i18n="set_rep_hint">Looks up the SHA-256 of downloaded files in a free public source, once per file, then caches the answer locally.</p>
+          <label class="switch-row"><input type="checkbox" name="reputation_enabled"><span data-i18n="set_rep_on">Enable reputation lookup</span></label>
+          <div class="field"><label data-i18n="set_rep_env">API key environment variable</label><input class="input" name="api_key_env" placeholder="THERTIX_VT_API_KEY"></div>
+          <div class="field"><label data-i18n="set_rep_ttl">Cache hours</label><input class="input" name="cache_ttl_hours" type="number" min="1" max="8760"></div>
+          <div class="result" id="rep-state"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><h2 data-i18n="set_ingest">Dashboard reporting</h2></div>
+          <p class="muted" data-i18n="set_ingest_hint">Where findings are sent so they appear next to the WAF events. Use the same ingest URL and key the gateway uses (functions/v1/ingest + the service key). Without them the client still protects this PC, it just does not report.</p>
+          <div class="field"><label data-i18n="set_ingest_url">Ingest URL</label><input class="input" name="ingest_url" placeholder="https://PROJECT.supabase.co/functions/v1/ingest" spellcheck="false"></div>
+          <div class="field"><label data-i18n="set_ingest_key">Ingest key</label><input class="input" name="ingest_token" type="password" placeholder="paste once, kept on this PC" spellcheck="false"><span class="hint" data-i18n="set_ingest_key_hint">Write-only: the page can set it and never reads it back.</span></div>
+          <div class="field"><label data-i18n="set_device">Device name</label><input class="input" name="ingest_device" placeholder="my-laptop"></div>
+          <div class="row">
+            <button type="button" class="btn" id="btn-report-test" data-i18n="set_ingest_test">Test dashboard</button>
+            <button type="button" class="btn" id="btn-report-now" data-i18n="set_ingest_now">Send now</button>
+            <span class="result" id="report-result"></span>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><h2 data-i18n="set_usb">USB drives and content scanning</h2></div>
+          <label class="switch-row"><input type="checkbox" name="usb_enabled"><span data-i18n="set_usb_on">Watch for removable drives</span></label>
+          <label class="switch-row"><input type="checkbox" name="usb_block"><span data-i18n="set_usb_block">Block malicious files found on a drive</span></label>
+          <label class="switch-row"><input type="checkbox" name="usb_block_suspicious"><span data-i18n="set_usb_suspicious">Also block suspicious files</span></label>
+          <label class="switch-row"><input type="checkbox" name="scanner_defender"><span data-i18n="set_scanner_defender">Use Windows Defender as an extra engine</span></label>
+          <label class="switch-row"><input type="checkbox" name="scanner_auto"><span data-i18n="set_scanner_auto">Scan the content of new files in the watched folders</span></label>
+        </div>
+
+        <div class="row sticky-save">
+          <button type="submit" class="btn primary" data-i18n="save">Save settings</button>
+          <span class="result" id="save-result"></span>
+        </div>
+      </form>
+    </section>
+  </main>
+</div>
+<div class="toasts" id="toasts"></div>
+<script src="/app.js"></script>
+</body>
+</html>

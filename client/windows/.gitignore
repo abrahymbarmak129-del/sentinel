@@ -1,0 +1,14 @@
+# local state, never commit these
+config.json
+*.db
+*.db-journal
+*.log
+quarantine/
+dist/
+build/__pycache__/
+__pycache__/
+*.pyc
+.pytest_cache/
+# the bundled runtime is ~11 MB of CPython; keep it out of git and fetch it with
+# tools/fetch_runtime.ps1 when cloning, or delete this line to commit it
+runtime/

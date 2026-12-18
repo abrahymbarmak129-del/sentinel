@@ -1,0 +1,28 @@
+{
+  "version": "2026-12-18",
+  "_comment": [
+    "Local signature list for the Sentinel/Thertix endpoint client.",
+    "hashes: lowercase SHA-256 -> {name, family, severity}.",
+    "needles: byte strings that only appear inside a known test or malware file.",
+    "The EICAR entry is the industry standard antivirus test file: harmless by",
+    "construction, and every real engine detects it. It is here so the scanner can",
+    "be demonstrated honestly - a file that is known-bad, caught by signature.",
+    "Add your own hashes here (or in a separate file named by",
+    "scanner.signature_file in config.json). Nothing else is shipped as a",
+    "signature, because an unverified hash would be a guess."
+  ],
+  "hashes": {
+    "275a021bbfb6489e54d471899f7db9d1663fc695ec2fe2a2c4538aabf651fd0f": {
+      "name": "EICAR antivirus test file",
+      "family": "test",
+      "severity": "critical"
+    }
+  },
+  "needles": [
+    {
+      "name": "EICAR antivirus test marker",
+      "needle": "X5O!P%@AP[4\\PZX54(P^)7CC)7}$EICAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*",
+      "severity": "critical"
+    }
+  ]
+}

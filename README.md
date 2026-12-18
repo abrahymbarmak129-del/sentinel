@@ -10,6 +10,7 @@ and a defense-control dashboard. Built free-tier and local-first.
 - `frontend/` - Vite + React + TypeScript dashboard (Defense Control).
 - `gateway/` - Node WAF gateway, demo protected app, Python classifier service, Dockerfile (all-in-one deploy).
 - `supabase/` - Edge Function `ingest` and SQL migrations (schema, hardening, single-admin seed).
+- `client/windows/` - the endpoint client: file content scanning, USB guard, reports to the same ingest route.
 - `docs/` - Architecture and testing documents, real test result JSONs.
 
 ## Verified results (real runs)
