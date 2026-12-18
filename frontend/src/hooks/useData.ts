@@ -52,6 +52,8 @@ function useSupabaseQuery<T>(
 
 export function useSecurityEvents(limit?: number) {
   const query = useSupabaseQuery<SecurityEvent>('security_events', '*', 'detected_at', false, limit);
+  // Realtime for the instant update, the timer for when the socket drops.
+  useRealtimeRefresh('security_events', query.refetch);
   // The dashboard chart and the Recent events list read this, so they refresh
   // with the counters instead of freezing at the first load.
   useLiveRefresh(query.refetch);
@@ -76,6 +78,32 @@ function useLiveRefresh(fetch: () => void) {
       window.removeEventListener('focus', onVisible);
     };
   }, [fetch]);
+}
+
+/**
+ * Re-run `fetch` the moment the database gets a new row.
+ *
+ * Supabase Realtime pushes an insert over the websocket, so a block that lands while
+ * the page is open shows up in under a second instead of at the next timer tick.
+ * The table has to be in the `supabase_realtime` publication for this to deliver
+ * anything; see the setup steps. The timer in `useLiveRefresh` stays as the fallback
+ * for when the socket drops or the publication is missing.
+ *
+ * Each call gets its own channel name: two components watching the same table must
+ * not share one channel, or the first one to unmount would close it for both.
+ */
+function useRealtimeRefresh(table: string, refetch: () => void) {
+  const channelId = useRef(Math.random().toString(36).slice(2));
+
+  useEffect(() => {
+    const channel = supabase
+      .channel(`live-${table}-${channelId.current}`)
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table }, () => refetch())
+      .subscribe();
+    return () => {
+      void supabase.removeChannel(channel);
+    };
+  }, [table, refetch]);
 }
 
 export interface StationClassification {
@@ -151,7 +179,53 @@ export function useBlockedIps() {
 }
 
 export function useWafEvents(limit?: number) {
-  return useSupabaseQuery<WafEvent>('waf_events', '*', 'created_at', false, limit);
+  const query = useSupabaseQuery<WafEvent>('waf_events', '*', 'created_at', false, limit);
+  // A WAF event used to need a page reload to appear. Now it arrives on the socket,
+  // with the ten-second timer behind it.
+  useRealtimeRefresh('waf_events', query.refetch);
+  useLiveRefresh(query.refetch);
+  return query;
+}
+
+export interface WafCounts {
+  total: number;
+  blocked: number;
+  highCritical: number;
+}
+
+/**
+ * Exact totals for the WAF cards.
+ *
+ * The cards used to print `events.length`, and the list is capped at the newest 100
+ * rows, so the number stopped moving once the table passed 100 rows. These counts are
+ * computed by the database (`count: 'exact', head: true`), so they keep counting.
+ */
+export function useWafCounts() {
+  const [counts, setCounts] = useState<WafCounts>({ total: 0, blocked: 0, highCritical: 0 });
+  const [loading, setLoading] = useState(true);
+
+  const refetch = useCallback(async () => {
+    const [total, blocked, highCritical] = await Promise.all([
+      supabase.from('waf_events').select('*', { count: 'exact', head: true }),
+      supabase.from('waf_events').select('*', { count: 'exact', head: true }).eq('action_taken', 'blocked'),
+      supabase.from('waf_events').select('*', { count: 'exact', head: true }).in('severity', ['critical', 'high']),
+    ]);
+    setCounts({
+      total: total.count ?? 0,
+      blocked: blocked.count ?? 0,
+      highCritical: highCritical.count ?? 0,
+    });
+    setLoading(false);
+  }, []);
+
+  useEffect(() => {
+    refetch();
+  }, [refetch]);
+
+  useRealtimeRefresh('waf_events', refetch);
+  useLiveRefresh(refetch);
+
+  return { counts, loading, refetch };
 }
 
 export function useWafRules() {
@@ -215,8 +289,9 @@ export function useDashboardStats() {
   }, [refetch]);
 
   // The cards used to freeze at their first load, so a station event that
-  // arrived later never showed up in the counters. Re-read on a timer and
-  // whenever the tab comes back into view.
+  // arrived later never showed up in the counters. Re-read on a timer, on a new
+  // security event, and whenever the tab comes back into view.
+  useRealtimeRefresh('security_events', refetch);
   useLiveRefresh(refetch);
 
   return { stats, refetch };

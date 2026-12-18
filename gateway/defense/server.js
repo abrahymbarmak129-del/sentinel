@@ -20,6 +20,18 @@ const INGEST_TOKEN = process.env.INGEST_TOKEN || '';
 const LOG = process.env.EVENT_LOG || '/tmp/sentinel-events.jsonl';
 const CORS = { 'access-control-allow-origin': process.env.CORS_ORIGIN || '*', 'access-control-allow-headers': 'content-type, authorization', 'access-control-allow-methods': 'GET, POST, OPTIONS' };
 
+// The Supabase mirror is optional, but a missing setting used to fail in silence: the gateway
+// blocked correctly, the events stayed in the local JSONL, and the dashboard kept showing the
+// rows it already had. Say the state out loud at boot and on every failure.
+if (!INGEST_URL) {
+  console.warn('[sentinel] INGEST_URL is not set: WAF events stay in ' + LOG + ' and never reach Supabase.');
+  console.warn('[sentinel] Fix: put INGEST_URL=…/functions/v1/ingest and INGEST_TOKEN=<service_role key> in gateway/.env.local, then restart.');
+} else if (!INGEST_TOKEN) {
+  console.warn('[sentinel] INGEST_URL is set but INGEST_TOKEN is empty: every mirror call will be rejected with 401.');
+} else {
+  console.log('[sentinel] Mirroring WAF events to ' + INGEST_URL);
+}
+
 // Policy per mode. "maximum" = everything at the strictest setting.
 export const POLICY = {
   normal:    { blockScore: 70, ratePerMin: 120, loginFails: 5, autoBanDetections: 0, mlConfidence: 0.90, banMinutes: 15, allowedMethods: null },
@@ -29,6 +41,19 @@ export const POLICY = {
 const state = { mode: 'normal', changedAt: new Date().toISOString(), blocked: new Map(), rate: new Map(), loginFails: new Map(), detections: new Map(), events: [], pending: [], stats: { total: 0, allowed: 0, blocked: 0, monitored: 0, emergency_rejected: 0, ip_bans: 0 } };
 
 const now = () => Date.now();
+
+// A swallowed mirror error is how the counter went quiet for six days. One warning a minute
+// is enough to see it without flooding the console during a flood test.
+let lastMirrorWarn = 0;
+function mirrorFailed(route, detail) {
+  const t = Date.now();
+  if (t - lastMirrorWarn < 60000) return;
+  lastMirrorWarn = t;
+  console.warn('[sentinel] Supabase mirror failed on /' + route + ' (' + detail + '). The event is still in ' + LOG + '.');
+}
+const mirrorOk = (route) => (r) => { if (!r.ok) mirrorFailed(route, 'HTTP ' + r.status); };
+const mirrorDown = (route) => (e) => mirrorFailed(route, String(e && e.message ? e.message : e));
+
 function log(ev) {
   const e = { id: newEventId(), at: new Date().toISOString(), mode: state.mode, ...ev };
   state.events.unshift(e); state.events.length = Math.min(state.events.length, 500);
@@ -37,9 +62,9 @@ function log(ev) {
     const sev = ev.score >= 90 ? 'critical' : ev.score >= 60 ? 'high' : 'medium';
     const hdrs = { 'content-type': 'application/json', authorization: 'Bearer ' + INGEST_TOKEN };
     const path = String(ev.path ?? '').slice(0, 500);
-    fetch(INGEST_URL + '/waf-event', { method: 'POST', headers: hdrs, body: JSON.stringify({ request_method: ev.method, request_path: path, source_ip: ev.ip, rule_name: ev.rule, action_taken: ev.action === 'banned' ? 'blocked' : ev.action, severity: sev }) }).catch(() => {});
+    fetch(INGEST_URL + '/waf-event', { method: 'POST', headers: hdrs, body: JSON.stringify({ request_method: ev.method, request_path: path, source_ip: ev.ip, rule_name: ev.rule, action_taken: ev.action === 'banned' ? 'blocked' : ev.action, severity: sev }) }).then(mirrorOk('waf-event')).catch(mirrorDown('waf-event'));
     const cat = /^SQLI/i.test(ev.rule || '') ? 'sql_injection' : 'other';
-    fetch(INGEST_URL + '/security-event', { method: 'POST', headers: hdrs, body: JSON.stringify({ source: 'sentinel_waf', attack_category: cat, severity: sev, source_ip: ev.ip, target_resource: path, description: 'WAF block: ' + (ev.rule || 'unknown rule'), raw_payload: { method: ev.method, action: ev.action, rule: ev.rule } }) }).catch(() => {});
+    fetch(INGEST_URL + '/security-event', { method: 'POST', headers: hdrs, body: JSON.stringify({ source: 'sentinel_waf', attack_category: cat, severity: sev, source_ip: ev.ip, target_resource: path, description: 'WAF block: ' + (ev.rule || 'unknown rule'), raw_payload: { method: ev.method, action: ev.action, rule: ev.rule } }) }).then(mirrorOk('security-event')).catch(mirrorDown('security-event'));
   }
   return e;
 }
