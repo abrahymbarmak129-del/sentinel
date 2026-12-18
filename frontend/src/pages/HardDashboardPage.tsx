@@ -190,6 +190,20 @@ export function HardDashboardPage() {
   }).length;
   const boundCount = STATIONS.filter((s) => Boolean(stationOf(s.role))).length;
 
+  // Identifiers you can bind: a registered device, or a station that has already
+  // reported an event but has no device row yet (it appears on its first heartbeat).
+  const bindableStations = useMemo(() => {
+    const map = new Map<string, string | null>();
+    for (const d of devices) map.set(d.station_identifier, d.name);
+    for (const ev of events) {
+      const id = eventStation(ev);
+      if (!map.has(id)) map.set(id, null);
+    }
+    return [...map.entries()]
+      .map(([identifier, deviceName]) => ({ identifier, deviceName }))
+      .sort((a, b) => a.identifier.localeCompare(b.identifier));
+  }, [devices, events]);
+
   const newest = events[0];
   const newestAge = newest ? now - new Date(newest.detected_at).getTime() : null;
   const liveAlert = newest && newestAge !== null && newestAge < RECENT_ALERT_MS ? newest : null;
@@ -410,9 +424,10 @@ export function HardDashboardPage() {
                       onChange={(e) => handleBind(station.role, e.target.value)}
                     >
                       <option value="">— not bound —</option>
-                      {devices.map((d) => (
-                        <option key={d.id} value={d.station_identifier}>
-                          {d.station_identifier} · {d.name}
+                      {bindableStations.map((s) => (
+                        <option key={s.identifier} value={s.identifier}>
+                          {s.identifier}
+                          {s.deviceName ? ` · ${s.deviceName}` : ' · events only, no heartbeat yet'}
                         </option>
                       ))}
                     </select>

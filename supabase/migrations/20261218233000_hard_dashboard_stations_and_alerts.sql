@@ -237,7 +237,9 @@ select d.id,
          when r.timed_out then 'Telegram did not answer in time'
          when r.status_code is null then 'No answer from Telegram'
          else 'Telegram answered ' || r.status_code::text
-              || coalesce(': ' || left(nullif(r.content::text, ''), 160), '')
+              || case when left(btrim(r.content::text), 1) = '{'
+                      then coalesce(': ' || left(r.content::jsonb->>'description', 120), '')
+                      else '' end
        end as answer_detail
   from public.alert_deliveries d
   left join net._http_response r on r.id = d.request_id
