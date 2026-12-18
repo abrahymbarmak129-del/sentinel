@@ -96,6 +96,7 @@ class DriveScanTest(unittest.TestCase):
         self.guard.scan_drive(self.drive, reason="test")
         rule_ids = [d.rule_id for d in self.detections]
         self.assertIn("client_file_threat", rule_ids)
+        self.assertIn("usb_autorun", rule_ids, "autorun.inf is reported under its own rule")
         self.assertIn("usb_device_blocked", rule_ids)
         threats = [d for d in self.detections if d.rule_id == "client_file_threat"]
         self.assertTrue(any((t.file_path or "").endswith("evil.ps1") for t in threats))

@@ -448,9 +448,12 @@ class UsbGuard:
         from .models import Detection  # local import keeps this module import-light
 
         for item in record.get("malicious") or []:
+            # autorun.inf has its own rule: it is removed by policy, not only
+            # because its content matched.
+            is_autorun = str(item.get("name") or "").lower() == "autorun.inf"
             detections.append(Detection(
-                rule_id="client_file_threat",
-                severity=scanner.severity_for_verdict(item),
+                rule_id="usb_autorun" if is_autorun else "client_file_threat",
+                severity="high" if is_autorun else scanner.severity_for_verdict(item),
                 subject=item.get("name") or "",
                 detail="%s: %s" % (root, ", ".join(f.get("id") or "" for f in item.get("findings") or [])),
                 file_path=item.get("path"),
