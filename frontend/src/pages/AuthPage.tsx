@@ -1,14 +1,12 @@
 import { useState } from 'react';
-import { Shield, Mail, Lock, User as UserIcon, ArrowRight, AlertCircle } from 'lucide-react';
+import { Shield, Mail, Lock, ArrowRight, AlertCircle } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { Logo } from '@/components/Logo';
 
 export function AuthPage() {
-  const { signIn, signUp } = useAuth();
-  const [mode, setMode] = useState<'signin' | 'signup'>('signin');
+  const { signIn } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [fullName, setFullName] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -17,19 +15,10 @@ export function AuthPage() {
     setError(null);
     setLoading(true);
 
-    if (mode === 'signin') {
-      const { error } = await signIn(email, password);
-      if (error) setError(error);
-    } else {
-      if (password.length < 6) {
-        setError('Password must be at least 6 characters.');
-        setLoading(false);
-        return;
-      }
-      const { error } = await signUp(email, password, fullName || 'Administrator');
-      if (error) setError(error);
-      else setError(null);
-    }
+    // Sign-in only. Accounts are provisioned by the operator: an open sign-up form on a
+    // console that can read the whole security dataset is a hole, not a convenience.
+    const { error } = await signIn(email, password);
+    if (error) setError(error);
     setLoading(false);
   }
 
@@ -42,13 +31,10 @@ export function AuthPage() {
 
         <div className="card card-glow p-8 scan-line">
           <div className="mb-6">
-            <h1 className="text-2xl font-bold text-[#e6edf5]">
-              {mode === 'signin' ? 'Welcome back' : 'Create your account'}
-            </h1>
+            <h1 className="text-2xl font-bold text-[#e6edf5]">Operator sign-in</h1>
             <p className="text-sm text-[#8b9bb4] mt-1">
-              {mode === 'signin'
-                ? 'Sign in to access the security operations dashboard.'
-                : 'Create an account. New accounts start with viewer access; an administrator can grant additional access.'}
+              Sentinel is a closed console. Sign in with the operator account to see live
+              security data.
             </p>
           </div>
 
@@ -60,23 +46,6 @@ export function AuthPage() {
           )}
 
           <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-            {mode === 'signup' && (
-              <div className="flex flex-col gap-1.5">
-                <label className="text-xs font-medium text-[#8b9bb4] uppercase tracking-wider">Full name</label>
-                <div className="relative">
-                  <UserIcon size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#5a6a82]" />
-                  <input
-                    type="text"
-                    value={fullName}
-                    onChange={(e) => setFullName(e.target.value)}
-                    placeholder="Administrator"
-                    className="input-field pl-10"
-                    required
-                  />
-                </div>
-              </div>
-            )}
-
             <div className="flex flex-col gap-1.5">
               <label className="text-xs font-medium text-[#8b9bb4] uppercase tracking-wider">Email</label>
               <div className="relative">
@@ -112,25 +81,16 @@ export function AuthPage() {
                 <span className="w-4 h-4 border-2 border-[#001018] border-t-transparent rounded-full animate-spin" />
               ) : (
                 <>
-                  {mode === 'signin' ? 'Sign in' : 'Create account'}
+                  Sign in
                   <ArrowRight size={16} />
                 </>
               )}
             </button>
           </form>
 
-          <div className="mt-6 text-center">
-            <button
-              onClick={() => {
-                setMode(mode === 'signin' ? 'signup' : 'signin');
-                setError(null);
-              }}
-              className="text-sm text-[#8b9bb4] hover:text-primary transition-colors"
-            >
-              {mode === 'signin'
-                ? "Don't have an account? Sign up"
-                : 'Already have an account? Sign in'}
-            </button>
+          <div className="mt-6 flex items-center justify-center gap-2 text-xs text-[#5a6a82]">
+            <Lock size={12} />
+            <span>Access is logged. Repeated failed attempts are rate limited.</span>
           </div>
         </div>
 

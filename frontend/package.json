@@ -8,7 +8,10 @@
     "build": "vite build",
     "lint": "eslint .",
     "preview": "vite preview",
-    "typecheck": "tsc --noEmit -p tsconfig.app.json"
+    "typecheck": "tsc --noEmit -p tsconfig.app.json",
+    "export:rules": "node scripts/export-rules.mjs",
+    "build:pages": "node scripts/build-pages.mjs",
+    "test:rules": "node ../gateway/defense/waf-rules.test.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.57.4",

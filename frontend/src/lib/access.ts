@@ -1,18 +1,18 @@
 import type { Profile } from '@/types';
 
 /**
- * Open access.
+ * Console access.
  *
- * The dashboard is a public demo: it opens straight into the console with no
- * sign-in screen, no password and no account step. Data comes from the
- * publishable (anon) key, and row level security on the Supabase project
- * decides what an anonymous visitor may read and write.
+ * Closed: the console requires a signed-in operator. The sign-in page, the auth
+ * context and the sign-out menu are the real gate, and the database is the second
+ * one: the anonymous role holds no read grant on the operational tables, so the
+ * publishable key that ships in this bundle cannot pull data out on its own.
  *
- * To put the password back, set OPEN_ACCESS to false. Nothing else changes:
- * the sign-in page, the auth context and the sign-out menu are all still here
- * and come back with that one flag.
+ * OPEN_ACCESS=true is the old public-demo mode. It is kept for local previews only
+ * and must not be built into a deployed bundle: it renders the console with a fixed
+ * demo identity and no credential check.
  */
-export const OPEN_ACCESS = true;
+export const OPEN_ACCESS = false;
 
 /** The identity the console shows while open access is on. */
 export const DEMO_PROFILE: Profile = {

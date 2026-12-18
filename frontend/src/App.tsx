@@ -6,6 +6,7 @@ import { DashboardPage } from '@/pages/DashboardPage';
 import { CyberPage } from '@/pages/CyberPage';
 import { AiPage } from '@/pages/AiPage';
 import { WafPage } from '@/pages/WafPage';
+import { AuditLogPage } from '@/pages/AuditLogPage';
 import { PhysicalPage } from '@/pages/PhysicalPage';
 import { DefensePage } from '@/pages/DefensePage';
 import { AlertsPage } from '@/pages/AlertsPage';
@@ -34,6 +35,7 @@ function AppContent() {
       {page === 'cyber' && <CyberPage />}
       {page === 'ai' && <AiPage />}
       {page === 'waf' && <WafPage />}
+      {page === 'audit' && <AuditLogPage />}
       {page === 'physical' && <PhysicalPage />}
       {page === 'defense' && <DefensePage />}
       {page === 'alerts' && <AlertsPage />}

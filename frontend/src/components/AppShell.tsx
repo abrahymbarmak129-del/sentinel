@@ -11,6 +11,7 @@ import {
   X,
   ChevronDown,
   ShieldCheck,
+  ScrollText,
 } from 'lucide-react';
 import { Logo } from '@/components/Logo';
 import { PlatformModeBanner } from '@/components/PlatformModeBanner';
@@ -24,6 +25,7 @@ export type PageId =
   | 'cyber'
   | 'ai'
   | 'waf'
+  | 'audit'
   | 'physical'
   | 'alerts'
   | 'defense';
@@ -40,6 +42,7 @@ const NAV_ITEMS: NavItem[] = [
   { id: 'cyber', label: 'Cyber Monitoring', icon: <ShieldAlert size={18} />, description: 'Threats & events' },
   { id: 'ai', label: 'AI Analysis', icon: <Brain size={18} />, description: 'Model & agent' },
   { id: 'waf', label: 'WAF Protection', icon: <Flame size={18} />, description: 'Web firewall' },
+  { id: 'audit', label: 'Audit Log', icon: <ScrollText size={18} />, description: 'Every verdict, in order' },
   { id: 'physical', label: 'Physical Security', icon: <Cpu size={18} />, description: 'ESP32 devices' },
   { id: 'defense', label: 'Defense Control', icon: <ShieldCheck size={18} />, description: 'Modes & gateway' },
   { id: 'alerts', label: 'Alerts', icon: <Bell size={18} />, description: 'Notifications' },
