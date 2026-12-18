@@ -29,7 +29,7 @@ export interface WafCoverage {
 
 export const WAF_RULE_SET = {
   "generated_from": "gateway/defense/waf.js",
-  "generated_at": "2026-12-18T20:10:05.723Z",
+  "generated_at": "2026-12-18T21:25:57.044Z",
   "rules": [
     {
       "id": "SQLI-001",
@@ -173,7 +173,7 @@ export const WAF_RULE_SET = {
       "mode": "enforcing",
       "action": "block",
       "priority": 12,
-      "pattern": "(;|\\||`|\\$\\()\\s*(cat|ls|id|whoami|wget|curl|nc|bash|sh|powershell)\\b"
+      "pattern": "(?:;|\\||`|\\$\\(|&&)\\s*(?:cat|ls|id|whoami|wget|curl|nc|bash|sh|powershell)\\b(?=\\s|\\/|$|[;&|'\"`])"
     },
     {
       "id": "XXE-001",
@@ -209,7 +209,7 @@ export const WAF_RULE_SET = {
       "mode": "enforcing",
       "action": "block",
       "priority": 15,
-      "pattern": "\\{\\{[^}]*\\b7\\s*\\*\\s*7\\b|<%=?[\\s\\S]{0,40}%>|\\{\\{[^}]*__(class|globals|builtins)__"
+      "pattern": "\\{\\{[^}]{0,40}\\d+\\s*[*+%]\\s*['\"]?\\d+['\"]?[^}]{0,40}\\}\\}|<%=?[\\s\\S]{0,40}%>|\\{\\{[^}]*__(class|globals|builtins)__"
     },
     {
       "id": "JNDI-001",
@@ -296,6 +296,114 @@ export const WAF_RULE_SET = {
       "pattern": "\\/(actuator\\/(env|heapdump|beans)|server-status|\\.aws\\/credentials|\\.ssh\\/id_rsa|phpmyadmin|\\.DS_Store)"
     },
     {
+      "id": "REDIR-001",
+      "name": "Redirect parameter with an absolute target",
+      "owasp": "A01:2021 Broken Access Control",
+      "category": "unauthorized_access",
+      "tag": "open_redirect",
+      "score": 85,
+      "mode": "enforcing",
+      "action": "block",
+      "priority": 23,
+      "pattern": "(?:^|[?&;])(?:url|uri|next|redirect|redirect_uri|redirect_url|return|returnurl|return_url|return_to|continue|dest|destination|target|goto|go|out|link|view)\\s*=\\s*(?:(?:https?|ftp|wss?)\\s*:\\s*(?:\\/\\/|\\\\\\\\|%2f%2f|%5c)|(?:\\/\\/|\\/\\\\|\\\\\\\\|%2f%2f|%5c))"
+    },
+    {
+      "id": "CRLF-001",
+      "name": "CRLF into a header or a body",
+      "owasp": "A03:2021 Injection",
+      "category": "other",
+      "tag": "header_injection",
+      "score": 85,
+      "mode": "enforcing",
+      "action": "block",
+      "priority": 24,
+      "pattern": "(?:%0d%0a|%0a|%0d|\\r\\n|\\r|\\n)\\s*(?:set-cookie|location|content-length|content-type|refresh|www-authenticate|content-disposition|x-[\\w-]{1,30})\\s*:|(?:%0d%0a|%0a|\\r\\n){2}\\s*(?:<|%3c)"
+    },
+    {
+      "id": "LDAP-001",
+      "name": "LDAP filter injection",
+      "owasp": "A03:2021 Injection",
+      "category": "other",
+      "tag": "ldap_injection",
+      "score": 85,
+      "mode": "enforcing",
+      "action": "block",
+      "priority": 25,
+      "pattern": "\\)\\s*\\(\\s*[|&!]|\\(\\s*[\\w.-]{1,40}\\s*=\\s*\\*|\\(\\s*[|&!]\\s*\\(\\s*[\\w.-]{1,40}\\s*="
+    },
+    {
+      "id": "XXE-002",
+      "name": "XML entity expansion",
+      "owasp": "A05:2021 Security Misconfiguration",
+      "category": "other",
+      "tag": "xxe",
+      "score": 85,
+      "mode": "enforcing",
+      "action": "block",
+      "priority": 26,
+      "pattern": "<\\s*!entity\\s+[%\\w]+\\s+[\"'][^\"']{0,200}&[a-z_][\\w.-]*;"
+    },
+    {
+      "id": "SSTI-002",
+      "name": "Expression-language arithmetic probe",
+      "owasp": "A03:2021 Injection",
+      "category": "other",
+      "tag": "template_injection",
+      "score": 80,
+      "mode": "enforcing",
+      "action": "block",
+      "priority": 27,
+      "pattern": "\\$\\{\\s*\\d+\\s*[*+%]\\s*\\d+\\s*\\}"
+    },
+    {
+      "id": "JNDI-002",
+      "name": "Obfuscated JNDI lookup",
+      "owasp": "A06:2021 Vulnerable and Outdated Components",
+      "category": "other",
+      "tag": "log4shell",
+      "score": 90,
+      "mode": "enforcing",
+      "action": "block",
+      "priority": 28,
+      "pattern": "\\$\\{[\\s\\S]{0,80}?ndi\\s*:\\s*(ldap|rmi|dns|http|iiop)"
+    },
+    {
+      "id": "NOSQL-002",
+      "name": "NoSQL operator in bracket syntax",
+      "owasp": "A03:2021 Injection",
+      "category": "sql_injection",
+      "tag": "sql_injection",
+      "score": 85,
+      "mode": "enforcing",
+      "action": "block",
+      "priority": 29,
+      "pattern": "\\[\\s*\\$(?:ne|gt|gte|lt|lte|regex|where|exists|in|nin|or|and|not|nor|type|mod|size|all|elemMatch|expr)\\s*\\]"
+    },
+    {
+      "id": "DESER-002",
+      "name": "PHP serialized object",
+      "owasp": "A08:2021 Software and Data Integrity Failures",
+      "category": "other",
+      "tag": "deserialization",
+      "score": 90,
+      "mode": "enforcing",
+      "action": "block",
+      "priority": 30,
+      "pattern": "\\bO:\\d{1,4}:\\\\?\"[A-Za-z_][\\w\\\\]{0,80}\\\\?\":\\d{1,4}:\\\\?\\{"
+    },
+    {
+      "id": "ENC-001",
+      "name": "Overlong UTF-8 encoding",
+      "owasp": "A03:2021 Injection",
+      "category": "other",
+      "tag": "encoding_evasion",
+      "score": 85,
+      "mode": "enforcing",
+      "action": "block",
+      "priority": 31,
+      "pattern": "%(?:c0%ae|c0%af|c0%2f|e0%80%ae|e0%80%af)"
+    },
+    {
       "id": "MAX-001",
       "name": "Single quote in input",
       "owasp": "A03:2021 Injection",
@@ -304,7 +412,7 @@ export const WAF_RULE_SET = {
       "score": 35,
       "mode": "maximum",
       "action": "block",
-      "priority": 23,
+      "priority": 32,
       "pattern": "'"
     },
     {
@@ -316,7 +424,7 @@ export const WAF_RULE_SET = {
       "score": 35,
       "mode": "maximum",
       "action": "block",
-      "priority": 24,
+      "priority": 33,
       "pattern": "[<>]"
     },
     {
@@ -328,7 +436,7 @@ export const WAF_RULE_SET = {
       "score": 40,
       "mode": "maximum",
       "action": "block",
-      "priority": 25,
+      "priority": 34,
       "pattern": "%(27|22|3c|3e|00|0a|0d)"
     },
     {
@@ -337,23 +445,23 @@ export const WAF_RULE_SET = {
       "owasp": "A05:2021 Security Misconfiguration",
       "category": "port_scanning",
       "tag": "port_scanning",
-      "score": 60,
+      "score": 85,
       "mode": "enforcing",
       "action": "block",
-      "priority": 26,
+      "priority": 35,
       "pattern": "(sqlmap|nikto|nmap|masscan|acunetix|nessus|dirbuster|gobuster|hydra|wpscan)"
     }
   ],
   "coverage": {
-    "generated_at": "2026-12-18T20:09:53.325Z",
-    "rules_total": 26,
-    "rules_enforcing": 22,
-    "rules_max_mode": 4,
-    "blocked": 26,
+    "generated_at": "2026-12-18T21:25:52.896Z",
+    "rules_total": 35,
+    "rules_enforcing": 32,
+    "rules_max_mode": 3,
+    "blocked": 35,
     "false_positives": 0,
-    "benign_requests": 12,
-    "live_blocked": 26,
-    "live_total": 26,
+    "benign_requests": 40,
+    "live_blocked": 35,
+    "live_total": 35,
     "owasp_categories": [
       "A01:2021 Broken Access Control",
       "A02:2021 Cryptographic Failures",

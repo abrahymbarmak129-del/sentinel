@@ -54,16 +54,16 @@ The rule set lives in `gateway/defense/waf.js` and is copied into the bundle by
 own rule list and cannot drift from what blocks traffic. It used to read an empty `waf_rules`
 table and display 0.
 
-26 rules, 23 enforcing in normal mode, 3 in maximum mode, across eight OWASP Top 10 (2021)
+35 rules, 32 enforcing in normal mode, 3 in maximum mode, across eight OWASP Top 10 (2021)
 categories: A01 broken access control, A02 cryptographic failures, A03 injection, A05 security
 misconfiguration, A06 vulnerable components, A07 authentication failures, A08 integrity
 failures, A10 SSRF.
 
 `node gateway/defense/waf-rules.test.mjs` fires one payload per rule and asserts:
 
-- 26/26 rules match their payload (`inspect()`),
-- 26/26 return HTTP 403 through a running gateway,
-- 0 false positives across 12 ordinary requests.
+- 35/35 rules match their payload (`inspect()`),
+- 35/35 return HTTP 403 through a running gateway,
+- 0 false positives across 40 ordinary requests.
 
 `docs/waf-rule-coverage.json` is the generated report the console quotes.
 
@@ -71,7 +71,42 @@ Two rule-engine fixes came out of that work: encoded-character rules now inspect
 request (normalising first is how `%3Cscript%3E` evaded them), and the maximum-mode rules are
 tested at the maximum-mode threshold (30) rather than the normal one (70).
 
-## 5. Deploy pipeline
+### The coverage pass of 2026-12-19
+
+The Attack Simulator (section 6) fires 102 real payloads at the gateway. The first run blocked
+81 of the 100 it could send, which is how the remaining gaps were found rather than guessed:
+open redirect, header/CRLF injection and LDAP injection had no rule at all, and eight single
+payloads slipped through (entity expansion, `{{7*'7'}}`, `${7*7}`, `&&`-chained commands,
+bracket-syntax NoSQL operators, obfuscated JNDI, PHP serialized objects, overlong UTF-8).
+
+Nine rules were added and two were tightened. Every one is written to need the attack's own
+shape rather than a suspicious word, because a rule that blocks a real user is worse than the
+miss it closes. Two examples: the CRLF rule requires a header name or markup after the line
+break, so a textarea with a blank line still passes; the open-redirect rule only fires when the
+target host differs from the request's own host, so a normal OAuth callback still passes.
+`inspect()` gained one narrow hook, `exempt`, for exactly that same-host case.
+
+One existing rule was wrong in a way the simulator exposed: `MAX-004` (scanner User-Agent)
+scored 60 against a normal-mode block threshold of 70, so it could never block, only log. It now
+scores 85 and blocks in every mode.
+
+After the pass: 100 of 100 fireable payloads blocked through a running gateway, 0 false
+positives on 40 ordinary requests.
+
+## 5. Attack Simulator
+
+The console has an Attack Simulator page, behind the same sign-in. It holds 102 real payloads in
+19 categories and fires the one you pick, or a whole category, as real HTTP requests at the
+gateway address from Defense Control. Nothing is simulated: the verdict shown is the gateway's
+own answer (status plus rule) and, when the control token is set, its own decision log. Each
+blocked request is mirrored by the gateway into `waf_events`, so it lands on the dashboard, the
+WAF page and the Audit Log, and the page marks a row "on dashboard" only when that row exists.
+
+A payload the current rule set does not catch is shown as NOT CAUGHT and listed under coverage
+gaps. Two payloads are shown as skipped because a browser refuses to set User-Agent. The page
+never draws a block that did not happen.
+
+## 6. Deploy pipeline
 
 `node frontend/scripts/build-pages.mjs` builds and inlines the console into a single
 `index.html` for GitHub Pages. Inlining uses function replacements: `String.replace` interprets
@@ -81,7 +116,7 @@ tested at the maximum-mode threshold (30) rather than the normal one (70).
 `gh-pages` carries `.nojekyll`. Without it GitHub runs Jekyll/Liquid over the bundle and the
 build can fail or mangle the page.
 
-## 6. What is not covered yet
+## 7. What is not covered yet
 
 - No deployed gateway: the Defense Control page takes the gateway address from the operator and
   saves it in that browser, but no public gateway URL exists in the build.
@@ -90,3 +125,7 @@ build can fail or mangle the page.
 - The ingest edge function's credential check was fixed in the same pass (accepting the
   project's `SUPABASE_SECRET_KEYS` dictionary as well as the legacy single key); the end-to-end
   "attack moves the counter" proof depends on that deploy.
+- The rule set is pattern-based. It recognises attack shapes, not intent: a payload the patterns
+  do not describe still gets through, which is why the simulator reports misses instead of
+  claiming full coverage. `waf_events` also refuses DELETE for the service role, so a test row
+  can only be removed from the Supabase SQL editor.

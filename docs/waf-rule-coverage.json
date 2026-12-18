@@ -1,9 +1,9 @@
 {
-  "generated_at": "2026-12-18T20:09:53.325Z",
-  "rules_total": 26,
-  "rules_enforcing": 22,
-  "rules_max_mode": 4,
-  "blocked": 26,
+  "generated_at": "2026-12-18T21:25:52.896Z",
+  "rules_total": 35,
+  "rules_enforcing": 32,
+  "rules_max_mode": 3,
+  "blocked": 35,
   "owasp_categories": [
     "A01:2021 Broken Access Control",
     "A02:2021 Cryptographic Failures",
@@ -15,7 +15,7 @@
     "A10:2021 Server-Side Request Forgery"
   ],
   "false_positives": 0,
-  "benign_requests": 12,
+  "benign_requests": 40,
   "results": [
     {
       "id": "SQLI-001",
@@ -216,6 +216,87 @@
       "detail": "matched HDR-001 (85)"
     },
     {
+      "id": "REDIR-001",
+      "name": "Redirect parameter with an absolute target",
+      "owasp": "A01:2021 Broken Access Control",
+      "mode": "normal",
+      "score": 85,
+      "blocked": true,
+      "detail": "matched REDIR-001 (85)"
+    },
+    {
+      "id": "CRLF-001",
+      "name": "CRLF into a header or a body",
+      "owasp": "A03:2021 Injection",
+      "mode": "normal",
+      "score": 85,
+      "blocked": true,
+      "detail": "matched CRLF-001 (85)"
+    },
+    {
+      "id": "LDAP-001",
+      "name": "LDAP filter injection",
+      "owasp": "A03:2021 Injection",
+      "mode": "normal",
+      "score": 85,
+      "blocked": true,
+      "detail": "matched LDAP-001 (85)"
+    },
+    {
+      "id": "XXE-002",
+      "name": "XML entity expansion",
+      "owasp": "A05:2021 Security Misconfiguration",
+      "mode": "normal",
+      "score": 85,
+      "blocked": true,
+      "detail": "matched XXE-002 (85)"
+    },
+    {
+      "id": "SSTI-002",
+      "name": "Expression-language arithmetic probe",
+      "owasp": "A03:2021 Injection",
+      "mode": "normal",
+      "score": 80,
+      "blocked": true,
+      "detail": "matched SSTI-002 (80)"
+    },
+    {
+      "id": "JNDI-002",
+      "name": "Obfuscated JNDI lookup",
+      "owasp": "A06:2021 Vulnerable and Outdated Components",
+      "mode": "normal",
+      "score": 90,
+      "blocked": true,
+      "detail": "matched JNDI-002 (90)"
+    },
+    {
+      "id": "NOSQL-002",
+      "name": "NoSQL operator in bracket syntax",
+      "owasp": "A03:2021 Injection",
+      "mode": "normal",
+      "score": 85,
+      "blocked": true,
+      "detail": "matched NOSQL-002 (85)"
+    },
+    {
+      "id": "DESER-002",
+      "name": "PHP serialized object",
+      "owasp": "A08:2021 Software and Data Integrity Failures",
+      "mode": "normal",
+      "score": 90,
+      "blocked": true,
+      "detail": "matched DESER-002 (90)"
+    },
+    {
+      "id": "ENC-001",
+      "name": "Overlong UTF-8 encoding",
+      "owasp": "A03:2021 Injection",
+      "mode": "normal",
+      "score": 85,
+      "blocked": true,
+      "detail": "matched ENC-001 (85)"
+    },
+    {
       "id": "MAX-001",
       "name": "Single quote in input",
       "owasp": "A03:2021 Injection",
@@ -246,10 +327,10 @@
       "id": "MAX-004",
       "name": "Scanner user-agent",
       "owasp": "A05:2021 Security Misconfiguration",
-      "mode": "maximum",
-      "score": 60,
+      "mode": "normal",
+      "score": 85,
       "blocked": true,
-      "detail": "matched MAX-004 (60)"
+      "detail": "matched MAX-004 (85)"
     }
   ],
   "benign": [
@@ -310,6 +391,146 @@
     },
     {
       "path": "/?q=3+%3E+2",
+      "clean": true,
+      "matched": []
+    },
+    {
+      "path": "/?next=/dashboard",
+      "clean": true,
+      "matched": []
+    },
+    {
+      "path": "/?return_to=%2Fsettings%2Fprofile",
+      "clean": true,
+      "matched": []
+    },
+    {
+      "path": "/?url=/local/page",
+      "clean": true,
+      "matched": []
+    },
+    {
+      "path": "/?q=the+location+of+the+file",
+      "clean": true,
+      "matched": []
+    },
+    {
+      "path": "/?q=url+is+https%3A%2F%2Fexample.com",
+      "clean": true,
+      "matched": []
+    },
+    {
+      "path": "/oauth/callback?redirect_uri=https%3A%2F%2Fapp.example.com%2Fcb&code=abc",
+      "clean": true,
+      "matched": []
+    },
+    {
+      "path": "/?q=line+one%0Aline+two",
+      "clean": true,
+      "matched": []
+    },
+    {
+      "path": "/api/notes",
+      "clean": true,
+      "matched": []
+    },
+    {
+      "path": "/api/notes",
+      "clean": true,
+      "matched": []
+    },
+    {
+      "path": "/?q=item%5Bid%5D",
+      "clean": true,
+      "matched": []
+    },
+    {
+      "path": "/?q=1%26%26b%3D2",
+      "clean": true,
+      "matched": []
+    },
+    {
+      "path": "/?id=5&&cat=3",
+      "clean": true,
+      "matched": []
+    },
+    {
+      "path": "/?q=O%3A8+is+a+serialized+prefix",
+      "clean": true,
+      "matched": []
+    },
+    {
+      "path": "/?filter=(a=1)",
+      "clean": true,
+      "matched": []
+    },
+    {
+      "path": "/?q=%24%7Bprice%7D+and+%24%7Btotal%7D",
+      "clean": true,
+      "matched": []
+    },
+    {
+      "path": "/?q=1+%2B+2+%3D+3",
+      "clean": true,
+      "matched": []
+    },
+    {
+      "path": "/api/search",
+      "clean": true,
+      "matched": []
+    },
+    {
+      "path": "/api/orders",
+      "clean": true,
+      "matched": []
+    },
+    {
+      "path": "/?q=%D8%A3%D9%87%D9%84%D8%A7+%D8%A8%D9%83",
+      "clean": true,
+      "matched": []
+    },
+    {
+      "path": "/?q=c%2B%2B+tutorial",
+      "clean": true,
+      "matched": []
+    },
+    {
+      "path": "/?q=select+*+from+my+heart",
+      "clean": true,
+      "matched": []
+    },
+    {
+      "path": "/api/login",
+      "clean": true,
+      "matched": []
+    },
+    {
+      "path": "/?q=a%3Db%26c%3Dd",
+      "clean": true,
+      "matched": []
+    },
+    {
+      "path": "/?q=100%25+done",
+      "clean": true,
+      "matched": []
+    },
+    {
+      "path": "/?q=%3C3+you",
+      "clean": true,
+      "matched": []
+    },
+    {
+      "path": "/api/xml",
+      "clean": true,
+      "matched": []
+    },
+    {
+      "path": "/?q=range+2024-2025",
+      "clean": true,
+      "matched": []
+    },
+    {
+      "path": "/?q={{not+a+template}}",
       "clean": true,
       "matched": []
     }
@@ -495,8 +716,71 @@
       "status": 403,
       "blocked": true,
       "rule": null,
-      "mode": "maximum"
+      "mode": "normal"
+    },
+    {
+      "id": "REDIR-001",
+      "status": 403,
+      "blocked": true,
+      "rule": null,
+      "mode": "normal"
+    },
+    {
+      "id": "CRLF-001",
+      "status": 403,
+      "blocked": true,
+      "rule": null,
+      "mode": "normal"
+    },
+    {
+      "id": "LDAP-001",
+      "status": 403,
+      "blocked": true,
+      "rule": null,
+      "mode": "normal"
+    },
+    {
+      "id": "XXE-002",
+      "status": 403,
+      "blocked": true,
+      "rule": null,
+      "mode": "normal"
+    },
+    {
+      "id": "SSTI-002",
+      "status": 403,
+      "blocked": true,
+      "rule": null,
+      "mode": "normal"
+    },
+    {
+      "id": "JNDI-002",
+      "status": 403,
+      "blocked": true,
+      "rule": null,
+      "mode": "normal"
+    },
+    {
+      "id": "NOSQL-002",
+      "status": 403,
+      "blocked": true,
+      "rule": null,
+      "mode": "normal"
+    },
+    {
+      "id": "DESER-002",
+      "status": 403,
+      "blocked": true,
+      "rule": null,
+      "mode": "normal"
+    },
+    {
+      "id": "ENC-001",
+      "status": 403,
+      "blocked": true,
+      "rule": null,
+      "mode": "normal"
     }
   ],
-  "live_blocked": 26
+  "live_blocked": 35
 }
