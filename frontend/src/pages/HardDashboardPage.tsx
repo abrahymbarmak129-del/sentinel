@@ -357,9 +357,12 @@ export function HardDashboardPage() {
                           {age === null ? 'none received' : humanAge(age)}
                         </span>
                       </div>
-                      <div className="flex items-center justify-between">
-                        <span className="text-[10px] uppercase tracking-wider text-[#5a6a82]">device row</span>
-                        <span className="text-xs font-mono text-[#8b9bb4]">
+                      <div className="flex items-center justify-between gap-3">
+                        <span className="text-[10px] uppercase tracking-wider text-[#5a6a82] whitespace-nowrap">device</span>
+                        <span
+                          className="text-xs font-mono text-[#8b9bb4] truncate"
+                          title={device ? `${device.name} · ${device.firmware_version ?? 'no firmware reported'}` : 'not registered'}
+                        >
                           {device ? `${device.name} · ${device.firmware_version ?? 'no fw'}` : 'not registered'}
                         </span>
                       </div>

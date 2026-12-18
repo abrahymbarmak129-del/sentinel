@@ -227,7 +227,18 @@ select d.id,
          when r.timed_out then 'failed'
          when r.status_code is null then 'failed'
          else 'failed'
-       end as effective_status
+       end as effective_status,
+       -- What to show a human: the queue note while it is in flight, then the
+       -- answer Telegram actually gave, so a refusal is never shown as "handed over".
+       case
+         when d.status <> 'queued' then d.detail
+         when r.id is null then 'Waiting for Telegram to answer'
+         when r.status_code = 200 then 'Telegram accepted the message'
+         when r.timed_out then 'Telegram did not answer in time'
+         when r.status_code is null then 'No answer from Telegram'
+         else 'Telegram answered ' || r.status_code::text
+              || coalesce(': ' || left(nullif(r.content::text, ''), 160), '')
+       end as answer_detail
   from public.alert_deliveries d
   left join net._http_response r on r.id = d.request_id
  where d.tenant_id = public.current_tenant_id();
@@ -263,7 +274,7 @@ begin
     into v_token;
 
   select jsonb_build_object('status', s.effective_status, 'status_code', s.status_code,
-                            'detail', s.detail, 'at', s.created_at)
+                            'detail', s.answer_detail, 'at', s.created_at)
     into v_last
     from public.alert_delivery_status s
    where s.channel = 'telegram'
