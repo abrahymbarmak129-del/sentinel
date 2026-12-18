@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { supabase } from '@/lib/supabase';
-import type { HardwareDevice, SecurityEvent } from '@/types';
+import type { SecurityEvent } from '@/types';
 
 /**
  * The Hard Dashboard reads the three physical stations of the platform and the
@@ -53,22 +53,9 @@ export interface TelegramStatus {
   last_delivery: { status: string; status_code: number | null; detail: string | null; at: string } | null;
 }
 
-/** A station is connected only while its heartbeat is fresh. The stored
- *  `status` column is not used: it said "online" for a board that had been
- *  quiet for six days. */
-export const HEARTBEAT_FRESH_MS = 120_000;
-
-export function heartbeatAgeMs(device: HardwareDevice | undefined, now: number): number | null {
-  if (!device?.last_heartbeat_at) return null;
-  const at = new Date(device.last_heartbeat_at).getTime();
-  if (Number.isNaN(at)) return null;
-  return Math.max(0, now - at);
-}
-
-export function isStationConnected(device: HardwareDevice | undefined, now: number): boolean {
-  const age = heartbeatAgeMs(device, now);
-  return age !== null && age < HEARTBEAT_FRESH_MS;
-}
+// The connection rule lives in one place so the Dashboard card and this page
+// cannot drift apart.
+export { HEARTBEAT_FRESH_MS, heartbeatAgeMs, isStationConnected } from '@/lib/stations';
 
 /** Which station an event came from: the payload names it, the source is the fallback. */
 export function eventStation(ev: StationEvent): string {

@@ -92,7 +92,7 @@ export function DashboardPage({ onNavigate }: DashboardProps) {
           value={stats.onlineDevices}
           icon={<Cpu size={20} />}
           accentColor="#10b981"
-          subtitle="ESP32 stations"
+          subtitle="Heartbeat under 2 min"
         />
         <StatCard
           label="Open Incidents"

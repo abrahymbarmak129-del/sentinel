@@ -215,6 +215,18 @@ export function HardDashboardPage() {
     (n) => now - new Date(n.created_at).getTime() < 3_600_000
   ).length;
 
+  // Why Telegram is not armed, in plain words. Shown as a strip on the page so a
+  // quiet phone is never mistaken for a quiet platform.
+  const telegramOffReason: string | null = !telegram
+    ? 'the alert settings could not be read'
+    : !telegram.enabled
+      ? 'Telegram alerts are switched off for this platform'
+      : !telegram.token_saved
+        ? 'no bot token is saved'
+        : !telegram.chat_id_set
+          ? 'no chat id is set'
+          : null;
+
   const telegramState = !telegram
     ? { label: 'unknown', tone: '#5a6a82' }
     : !telegram.token_saved
@@ -269,6 +281,23 @@ export function HardDashboardPage() {
           </button>
         }
       />
+
+      {telegramOffReason && (
+        <div className="rounded-lg border border-warning/40 bg-warning/10 px-4 py-3 flex items-start gap-3">
+          <Send size={16} className="text-warning mt-0.5 shrink-0" />
+          <div className="flex-1 min-w-0">
+            <p className="text-sm font-semibold text-warning">TELEGRAM ALERTS ARE OFF</p>
+            <p className="text-xs text-[#c9b48a] mt-1">
+              Reason: {telegramOffReason}. Station events are still recorded, they still raise the
+              alert on this page and in Alerts, and every one of them is marked{' '}
+              <span className="font-mono">telegram · skipped</span>. What is missing is only the
+              message to the phone, so a quiet phone right now means nothing was sent, not that
+              nothing happened. Saving the bot token (one vault setting) and the chat id below
+              clears this strip.
+            </p>
+          </div>
+        </div>
+      )}
 
       {/* The live alert: a station event from the last five minutes, nothing else. */}
       {liveAlert && (

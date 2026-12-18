@@ -1,5 +1,6 @@
 import { useEffect, useState, useCallback, useRef } from 'react';
 import { supabase } from '@/lib/supabase';
+import { HEARTBEAT_FRESH_MS } from '@/lib/stations';
 import type {
   SecurityEvent,
   MonitoredAsset,
@@ -269,7 +270,13 @@ export function useDashboardStats() {
       supabase.from('security_events').select('*', { count: 'exact', head: true }).eq('severity', 'critical').neq('status', 'resolved'),
       supabase.from('blocked_ips').select('*', { count: 'exact', head: true }).eq('is_active', true),
       supabase.from('monitored_assets').select('*', { count: 'exact', head: true }).eq('status', 'active'),
-      supabase.from('hardware_devices').select('*', { count: 'exact', head: true }).eq('status', 'online'),
+      // Online means a heartbeat inside the freshness window, the same rule the
+      // Hard Dashboard uses. Counting `status = 'online'` said one device was up
+      // while its last heartbeat was six days old.
+      supabase
+        .from('hardware_devices')
+        .select('*', { count: 'exact', head: true })
+        .gte('last_heartbeat_at', new Date(Date.now() - HEARTBEAT_FRESH_MS).toISOString()),
       supabase.from('security_incidents').select('*', { count: 'exact', head: true }).neq('status', 'resolved'),
     ]);
 
