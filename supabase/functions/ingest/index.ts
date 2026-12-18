@@ -41,6 +41,10 @@ function serviceCredentials(): string[] {
       // Not the JSON dictionary; fall through to the legacy key.
     }
   }
+  // Legacy service-role JWT used by already-deployed gateways. Supabase reserves the SUPABASE_
+  // prefix for its own names, so this arrives as a custom secret instead of SUPABASE_SERVICE_ROLE_KEY.
+  const legacyScopedKey = Deno.env.get('SENTINEL_LEGACY_SERVICE_KEY') ?? '';
+  if (legacyScopedKey) push(legacyScopedKey);
   if (serviceRoleKey) push(serviceRoleKey);
   return found;
 }
