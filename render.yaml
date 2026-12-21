@@ -1,0 +1,27 @@
+# Render blueprint for the hosted lab: his gateway reachable from the internet, so the demo does
+# not depend on his laptop. One free web service, one container.
+#
+# Set INGEST_URL and INGEST_TOKEN in the Render dashboard (sync: false means "ask for it there,
+# never store it here"), and LAB_TOKEN, which gates /api/run and /api/events.
+#
+# Free plan: the service sleeps after 15 minutes with no traffic and takes about a minute to wake.
+# Open the URL once before the demo starts.
+services:
+  - type: web
+    name: sentinel-lab
+    runtime: docker
+    plan: free
+    dockerfilePath: ./deploy/lab.Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/health
+    envVars:
+      - key: LAB_TOKEN
+        sync: false
+      - key: CONTROL_TOKEN
+        generateValue: true
+      - key: INGEST_URL
+        sync: false
+      - key: INGEST_TOKEN
+        sync: false
+      - key: MIRROR_ONLY_LOOPBACK
+        value: "1"

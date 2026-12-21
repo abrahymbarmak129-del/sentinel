@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import { inspect } from './waf.js';
 import { analyze } from './analyst.js';
 import { submit, newEventId } from './automation.js';
+import { labRoute, LAB_ENABLED, labReady } from './lab.js';
 
 const PORT = Number(process.env.PORT || process.env.GATEWAY_PORT || 8600);
 const HOST = process.env.PORT ? '0.0.0.0' : '127.0.0.1';
@@ -18,6 +19,11 @@ const ALLOW_TEST_IP = process.env.ALLOW_TEST_IP === '1';
 const INGEST_URL = process.env.INGEST_URL || '';
 const INGEST_TOKEN = process.env.INGEST_TOKEN || '';
 const LOG = process.env.EVENT_LOG || '/tmp/sentinel-events.jsonl';
+// A hosted instance is a public address, and public addresses get scanned. Mirroring every bot's
+// blocked probe into the dashboard would bury the demo's own events, so a hosted build can mirror
+// only what came over loopback: the lab's own runs. The blocks still happen and are still logged.
+const MIRROR_ONLY_LOOPBACK = process.env.MIRROR_ONLY_LOOPBACK === '1';
+const isLoopback = (ip) => /^(::1|::ffff:127\.|127\.)/.test(String(ip ?? ''));
 const CORS = { 'access-control-allow-origin': process.env.CORS_ORIGIN || '*', 'access-control-allow-headers': 'content-type, authorization', 'access-control-allow-methods': 'GET, POST, OPTIONS' };
 
 // The Supabase mirror is optional, but a missing setting used to fail in silence: the gateway
@@ -58,7 +64,7 @@ function log(ev) {
   const e = { id: newEventId(), at: new Date().toISOString(), mode: state.mode, ...ev };
   state.events.unshift(e); state.events.length = Math.min(state.events.length, 500);
   try { fs.appendFileSync(LOG, JSON.stringify(e) + '\n'); } catch {}
-  if (INGEST_URL && ev.kind === 'waf' && ev.action) {
+  if (INGEST_URL && ev.kind === 'waf' && ev.action && (!MIRROR_ONLY_LOOPBACK || isLoopback(ev.ip))) {
     const sev = ev.score >= 90 ? 'critical' : ev.score >= 60 ? 'high' : 'medium';
     const hdrs = { 'content-type': 'application/json', authorization: 'Bearer ' + INGEST_TOKEN };
     const path = String(ev.path ?? '').slice(0, 500);
@@ -156,6 +162,11 @@ function proxy(req, res, bodyBuf, ip, then) {
 const server = http.createServer(async (req, res) => {
   const u = new URL(req.url, 'http://x');
   if (u.pathname.startsWith('/__sentinel/')) return control(req, res, u);
+  // The hosted attack lab, mounted only when LAB_TOKEN is set. Without the token the gateway is
+  // exactly what it was before: a WAF in front of the protected app, with no lab routes at all.
+  if (LAB_ENABLED && (u.pathname === '/lab' || u.pathname.startsWith('/lab/') || u.pathname === '/api/health' || u.pathname === '/api/run' || u.pathname === '/api/events')) {
+    return labRoute(req, res, u);
+  }
   const ip = clientIp(req); state.stats.total++;
   const base = { ip, method: req.method, path: req.url };
   if (state.mode === 'emergency') { state.stats.emergency_rejected++; log({ kind: 'waf', ...base, action: 'blocked', rule: 'EMERGENCY', score: 100 }); return send(res, 503, { error: 'Service shut down by Sentinel Emergency mode' }, { 'retry-after': '600' }); }
@@ -184,4 +195,11 @@ const server = http.createServer(async (req, res) => {
     }
   });
 });
-server.listen(PORT, HOST, () => console.log('Sentinel gateway on', HOST + ':' + PORT, '-> protected app', TARGET.href));
+server.listen(PORT, HOST, () => {
+  console.log('Sentinel gateway on', HOST + ':' + PORT, '-> protected app', TARGET.href);
+  if (LAB_ENABLED) {
+    const l = labReady();
+    console.log('[sentinel] attack lab at /lab/ (token required for /api/run and /api/events), runner ' + l.runner + ', ' + l.runs_per_5min + ' vectors per 5 min');
+    if (!l.platform) console.warn('[sentinel] LAB_PLATFORM_DIR is not set: /lab/ has no page to serve.');
+  }
+});
