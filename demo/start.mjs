@@ -47,6 +47,7 @@ const APP_PORT = Number(process.env.APP_PORT || opt('app-port', 8700));
 const RUNNER_PORT = Number(process.env.SENTINEL_RUNNER_PORT || opt('lab-port', 8790));
 const NO_OPEN = flag('no-open');
 const ATTACK = opt('attack', '');
+const TUNNEL = flag('tunnel');
 const IS_WIN = process.platform === 'win32';
 
 const say = (s = '') => process.stdout.write(s + '\n');
@@ -238,6 +239,8 @@ async function main() {
     process.exit(1);
   }
 
+  if (TUNNEL) return tunnelMode();
+
   // ---- config
   rule('config');
   const env = readEnvFile(ENV_FILE);
@@ -357,6 +360,98 @@ async function main() {
   }
 
   openBrowser('http://127.0.0.1:' + RUNNER_PORT + '/');
+}
+
+// ---------------------------------------------------------------- public tunnel
+// The same lab, reachable from the internet, without a hosting account: the hosted stack (gateway
+// with the token-gated lab) runs on this machine and a Cloudflare quick tunnel puts a public HTTPS
+// address in front of it. The page and the API stay behind the lab token, so the public address is
+// not a free attack target. The address lasts as long as this window.
+async function tunnelMode() {
+  rule('public tunnel');
+  const env = readEnvFile(ENV_FILE);
+  const ingestUrl = process.env.INGEST_URL || env.INGEST_URL || '';
+  const ingestToken = process.env.INGEST_TOKEN || env.INGEST_TOKEN || '';
+  if (!ingestUrl || !ingestToken) {
+    say('   No INGEST_URL / INGEST_TOKEN in ' + ENV_FILE + ':');
+    say('   the block will happen and be shown on the page, but it will not reach the dashboard.');
+  }
+  const platform = await findPlatform();
+  const labToken = Array.from({ length: 16 }, () => '0123456789abcdef'[Math.floor(Math.random() * 16)]).join('');
+  const port = 7860;
+
+  if (!(await portInUse(port))) {
+    startChild('hosted', process.execPath, [path.join(GW_DIR, 'defense', 'hosted.mjs')], {
+      PORT: String(port),
+      LAB_TOKEN: labToken,
+      LAB_PLATFORM_DIR: platform,
+      INGEST_URL: ingestUrl,
+      INGEST_TOKEN: ingestToken,
+      MIRROR_ONLY_LOOPBACK: '1',
+    });
+  }
+  try {
+    await waitFor('hosted lab', () => getJson('http://127.0.0.1:' + port + '/api/health'));
+  } catch (e) {
+    say('   ' + e.message);
+    shutdown(1);
+    return;
+  }
+  say('   lab is up on this machine, port ' + port);
+
+  const bin = await cloudflared();
+  if (!bin) { shutdown(1); return; }
+  const tunnel = startChild('tunnel', bin, ['tunnel', '--url', 'http://127.0.0.1:' + port, '--no-autoupdate'], {});
+  const url = await new Promise((resolve) => {
+    let seen = '';
+    const timer = setTimeout(() => resolve(''), 45000);
+    const watch = (stream) => stream.on('data', (d) => {
+      seen += d.toString('utf8');
+      const m = seen.match(/https:\/\/[a-z0-9-]+\.trycloudflare\.com/);
+      if (m) { clearTimeout(timer); resolve(m[0]); }
+    });
+    // cloudflared prints the quick-tunnel address on stderr, so both streams are watched.
+    watch(tunnel.stdout);
+    watch(tunnel.stderr);
+  });
+  if (!url) {
+    say('   the tunnel did not come up; see the [tunnel] lines above.');
+    shutdown(1);
+    return;
+  }
+  rule('ready - from any machine');
+  say('   page          ' + url + '/lab/');
+  say('   unlock link   ' + url + '/lab/?token=' + labToken);
+  say('   dashboard     ' + DASHBOARD);
+  say('');
+  say('   Open the unlock link once in the browser that will demo, then pick a vector and press Run.');
+  say('   The address lives only while this window is open. Ctrl+C stops everything.');
+  openBrowser(url + '/lab/?token=' + labToken);
+}
+
+async function cloudflared() {
+  const name = IS_WIN ? 'cloudflared.exe' : 'cloudflared';
+  const dest = path.join(STATE_DIR, name);
+  if (fs.existsSync(dest)) return dest;
+  if (process.platform === 'darwin') {
+    say('   On macOS install cloudflared first (brew install cloudflared), then run this again.');
+    return '';
+  }
+  const asset = IS_WIN ? 'cloudflared-windows-amd64.exe' : 'cloudflared-linux-amd64';
+  const url = 'https://github.com/cloudflare/cloudflared/releases/latest/download/' + asset;
+  say('   downloading cloudflared (about 40 MB, once)...');
+  try {
+    const r = await fetch(url, { signal: AbortSignal.timeout(120000) });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    fs.mkdirSync(STATE_DIR, { recursive: true });
+    fs.writeFileSync(dest, Buffer.from(await r.arrayBuffer()));
+    if (!IS_WIN) fs.chmodSync(dest, 0o755);
+    return dest;
+  } catch (e) {
+    say('   could not download cloudflared: ' + String(e.message || e));
+    say('   Without it there is no public address; the local demo (no --tunnel) still works.');
+    return '';
+  }
 }
 
 async function runAttack(id) {

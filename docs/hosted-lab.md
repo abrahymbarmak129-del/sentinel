@@ -40,3 +40,16 @@ public port ($PORT)  ->  proxy in hosted.mjs  ->  gateway 127.0.0.1:8787  ->  de
 
 The Render free plan sleeps after 15 minutes with no traffic and takes about a minute to wake. Open
 the page once before the demo starts and it will be warm.
+
+## No hosting account: the tunnel
+
+```
+node demo/start.mjs --tunnel
+```
+
+Runs the same hosted stack on this machine and puts a Cloudflare quick tunnel in front of it, then
+prints a public page and its unlock link. The token gate is the same, so the public address is not a
+free attack target. The address lasts only while that window is open; it needs no account and no
+card, and it downloads cloudflared (about 40 MB) the first time.
+
+On macOS install cloudflared first: `brew install cloudflared`.
