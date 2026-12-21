@@ -8,7 +8,7 @@ its own panel, and the objects that move.
 - **Data**: `frontend/src/hooks/useHardwareThertix.ts` (heartbeat rule, radar
   presence rule, device polling).
 - **Database**: `supabase/migrations/20261221220000_hardware_thertix_station_roles.sql`
-  adds the roles `radar`, `helicopter` and `car_1..car_3` to `station_roles`.
+  adds the roles `radar`, `helicopter`, `car_1` and `car_2` to `station_roles`.
 
 ## What the page shows, and how it decides
 
@@ -92,12 +92,24 @@ remote's codes once. The page shows it as `no station bound` until such a board
 heartbeats under a station identifier; binding it then makes the panel live.
 Sending commands from the console is a separate feature and is not built.
 
-## The three cars
+## The two robot cars
 
-Unknown. Three roles (`car_1`, `car_2`, `car_3`) are allowed by the database and
-the page holds three empty slots. Nothing is claimed about what they are until
-Ibrahim says. Once he does, each car is: one station identifier, one heartbeat
-every 20 s, and one event whenever it moves — no code change, only a binding.
+He built them, and they are objects with a station of their own:
+
+- **Fire car** (`car_1`) - the red two-deck chassis with the water cannon on top.
+- **Cannon car** (`car_2`) - the same chassis, carrying the servo turret and its long barrel over a breadboard.
+
+Each one is wired exactly like a station: one station identifier (the page suggests
+`car-fire` and `car-cannon` while nothing is bound), a heartbeat every 20 s, and an
+event whenever it does something worth recording. No code change is needed to bring
+one online - flash it, let it heartbeat, and bind it on the page.
+
+## The drawings
+
+`frontend/src/components/HardwareGlyphs.tsx` holds one line drawing per thing:
+display board, vault, radar, helicopter, fire car, cannon car. They are drawn on one
+64x64 grid with a 2px stroke and `currentColor`, so every panel tints its own glyph
+with its accent and the six read as one family at the 48px tile size.
 
 ## Running it
 

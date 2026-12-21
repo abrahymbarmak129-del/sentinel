@@ -4,17 +4,20 @@ import {
   AlertTriangle,
   Bell,
   Boxes,
-  Car,
   CircleHelp,
   Link2,
-  Lock,
-  Monitor,
-  Plane,
-  Radar,
   RefreshCw,
   Wifi,
   WifiOff,
 } from 'lucide-react';
+import {
+  CannonCarGlyph,
+  DisplayBoardGlyph,
+  FireCarGlyph,
+  HelicopterGlyph,
+  RadarGlyph,
+  VaultGlyph,
+} from '@/components/HardwareGlyphs';
 import { SectionHeader } from '@/components/SectionHeader';
 import { SeverityBadge } from '@/components/Badges';
 import { LoadingState } from '@/components/States';
@@ -60,6 +63,9 @@ interface StationDef {
   what: string;
   parts: string[];
   link: string;
+  /** The station identifier this thing's board should report as, shown while
+   *  nothing is bound so the sketch and the console agree on a name. */
+  suggestedId?: string;
 }
 
 const STATIONS: StationDef[] = [
@@ -67,7 +73,7 @@ const STATIONS: StationDef[] = [
     role: 'display',
     name: 'Display Board',
     ar: 'لوحة العرض',
-    icon: <Monitor size={20} />,
+    icon: <DisplayBoardGlyph size={40} />,
     accent: '#00d4ff',
     what: 'The board in the room: what the platform decided, shown where people can see it.',
     parts: [
@@ -83,7 +89,7 @@ const STATIONS: StationDef[] = [
     role: 'vault',
     name: 'Vault',
     ar: 'الخزنة',
-    icon: <Lock size={20} />,
+    icon: <VaultGlyph size={40} />,
     accent: '#f59e0b',
     what: 'The safe with its own sensors: correct code, wrong code, and a body next to it.',
     parts: ['Keypad', 'PIR motion sensor', 'Red and green LEDs', 'LCD 16x2'],
@@ -93,7 +99,7 @@ const STATIONS: StationDef[] = [
     role: 'radar',
     name: 'Radar',
     ar: 'الرادار',
-    icon: <Radar size={20} />,
+    icon: <RadarGlyph size={40} />,
     accent: '#a78bfa',
     what: 'The presence sensor on the safe: it reports a body the moment it catches one.',
     parts: ['Presence sensor (module not named yet)', 'ESP32 board on the safe'],
@@ -101,44 +107,44 @@ const STATIONS: StationDef[] = [
   },
 ];
 
-interface TrackedDef {
-  role: StationRoleName;
-  name: string;
-  ar: string;
-  icon: React.ReactNode;
-  accent: string;
-  kind: 'actuator' | 'unknown';
-  what: string;
-}
-
-const HELICOPTER: TrackedDef = {
-  role: 'helicopter',
-  name: 'Helicopter',
-  ar: 'الهليكوبتر',
-  icon: <Plane size={18} />,
-  accent: '#14b8a6',
-  kind: 'actuator',
-  what: 'An object the platform would drive, not a sensor: the toy helicopter is steered by IR, so it needs a transmitter bridge before it can report anything.',
-};
-
-const CARS: TrackedDef[] = [
+/**
+ * The objects that move. They are not presence sensors and they are kept out of
+ * the station row, but each one is still a station in the platform's sense: an
+ * identifier, a heartbeat every 20 s and its own rows in the event log.
+ */
+const OBJECTS: StationDef[] = [
+  {
+    role: 'helicopter',
+    name: 'Helicopter',
+    ar: 'الهليكوبتر',
+    icon: <HelicopterGlyph size={40} />,
+    accent: '#14b8a6',
+    what: 'An object the platform would drive, not a sensor: the toy helicopter is steered by IR, so it needs a transmitter bridge before it can report anything.',
+    parts: ['IR toy helicopter', 'ESP32 + IR LED bridge (not built)', 'TSOP38238 to learn the remote'],
+    link: 'IR bridge, on its own device token, once the bridge exists.',
+    suggestedId: 'helicopter-ir',
+  },
   {
     role: 'car_1',
-    name: 'Car 1',
-    ar: 'عربية ١',
-    icon: <Car size={18} />,
-    accent: '#5a6a82',
-    kind: 'unknown',
-    what: '',
+    name: 'Fire car',
+    ar: 'عربية المطافي',
+    icon: <FireCarGlyph size={40} />,
+    accent: '#f97316',
+    what: 'The robot car he built on the red two-deck chassis, carrying the water cannon. It reports as its own station like everything else here.',
+    parts: ['Two-deck chassis', 'Four yellow wheels', 'Water cannon', 'ESP32 on the lower deck'],
+    link: 'Wi-Fi, on its own device token.',
+    suggestedId: 'car-fire',
   },
   {
     role: 'car_2',
-    name: 'Car 2',
-    ar: 'عربية ٢',
-    icon: <Car size={18} />,
-    accent: '#5a6a82',
-    kind: 'unknown',
-    what: '',
+    name: 'Cannon car',
+    ar: 'عربية المدفع',
+    icon: <CannonCarGlyph size={40} />,
+    accent: '#60a5fa',
+    what: 'The second robot car: the same chassis, carrying the servo turret and its long barrel over a breadboard on the upper deck.',
+    parts: ['Same chassis as the fire car', 'Servo turret', 'Long barrel', 'Breadboard on the upper deck'],
+    link: 'Wi-Fi, on its own device token.',
+    suggestedId: 'car-cannon',
   },
 ];
 
@@ -319,7 +325,7 @@ function StationPanel({
       <div className="flex items-start justify-between gap-2">
         <div className="flex items-center gap-2">
           <span
-            className="w-9 h-9 rounded-lg flex items-center justify-center"
+            className="w-12 h-12 rounded-lg flex items-center justify-center shrink-0"
             style={{ backgroundColor: `${def.accent}1a`, color: def.accent }}
           >
             {def.icon}
@@ -340,9 +346,16 @@ function StationPanel({
 
       <div className="rounded-lg bg-base/50 border border-border-subtle p-3 space-y-1.5">
         {!bound ? (
-          <p className="text-xs text-[#8b9bb4]">
-            No station identifier is bound to this role yet, so there is nothing to report.
-          </p>
+          <div className="space-y-1">
+            <p className="text-xs text-[#8b9bb4]">
+              No station identifier is bound to this role yet, so there is nothing to report.
+            </p>
+            {def.suggestedId && (
+              <p className="text-[10px] font-mono text-[#5a6a82]">
+                its board should report as <span className="text-[#8b9bb4]">{def.suggestedId}</span>
+              </p>
+            )}
+          </div>
         ) : (
           <>
             <div className="flex items-center justify-between">
@@ -487,9 +500,9 @@ export function HardwareThertixPage({ onNavigate }: { onNavigate?: (page: PageId
   const radarBound = stationOf('radar');
   const presence = radarPresence(events, radarBound?.station_identifier, now);
 
-  const helicopterState = stateOf('helicopter');
   const stationStates = STATIONS.map((s) => stateOf(s.role));
-  const allStates: ThingState[] = [...stationStates, helicopterState];
+  const objectStates = OBJECTS.map((o) => stateOf(o.role));
+  const allStates: ThingState[] = [...stationStates, ...objectStates];
 
   const reporting = allStates.filter((s) => s === 'connected').length;
   const down = allStates.filter((s) => s === 'down').length;
@@ -573,11 +586,14 @@ export function HardwareThertixPage({ onNavigate }: { onNavigate?: (page: PageId
         </div>
         <div className="card p-4">
           <div className="flex items-center gap-2 mb-1">
-            <CircleHelp size={14} className="text-warning" />
-            <span className="text-[10px] uppercase tracking-wider text-[#5a6a82]">not configured</span>
+            <CircleHelp size={14} className="text-primary" />
+            <span className="text-[10px] uppercase tracking-wider text-[#5a6a82]">objects</span>
           </div>
-          <p className="text-2xl font-bold text-[#e6edf5]">{CARS.length}</p>
-          <p className="text-[10px] text-[#5a6a82] mt-1">waiting on what they are</p>
+          <p className="text-2xl font-bold text-[#e6edf5]">
+            {objectStates.filter((s) => s === 'connected').length}
+            <span className="text-sm text-[#5a6a82] font-normal"> / {OBJECTS.length}</span>
+          </p>
+          <p className="text-[10px] text-[#5a6a82] mt-1">two cars and the helicopter</p>
         </div>
       </div>
 
@@ -641,132 +657,36 @@ export function HardwareThertixPage({ onNavigate }: { onNavigate?: (page: PageId
           <div>
             <div className="flex items-center justify-between mb-3">
               <div>
-                <h2 className="text-sm font-semibold text-[#e6edf5]">Cars and helicopter</h2>
+                <h2 className="text-sm font-semibold text-[#e6edf5]">The objects that move</h2>
                 <p className="text-[11px] text-[#5a6a82]">
-                  Tracked objects, kept out of the stations: they are not presence sensors, and nothing about
-                  them is assumed.
+                  Two robot cars and the helicopter, kept out of the stations: they are not presence sensors,
+                  but each one is a station in the platform's sense — an identifier, a heartbeat, its own events.
                 </p>
               </div>
               <span className="text-[10px] font-mono text-[#5a6a82]">own slot, not a station</span>
             </div>
 
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-              {/* The helicopter: an actuator, not a sensor. */}
-              <div className="card p-5 flex flex-col gap-3 relative overflow-hidden">
-                <div className="absolute inset-x-0 top-0 h-0.5" style={{ backgroundColor: HELICOPTER.accent, opacity: 0.6 }} />
-                <div className="flex items-start justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    <span
-                      className="w-9 h-9 rounded-lg flex items-center justify-center"
-                      style={{ backgroundColor: `${HELICOPTER.accent}1a`, color: HELICOPTER.accent }}
-                    >
-                      {HELICOPTER.icon}
-                    </span>
-                    <div>
-                      <p className="text-sm font-semibold text-[#e6edf5]">{HELICOPTER.name}</p>
-                      <p className="text-[11px] text-[#8b9bb4]" dir="rtl">{HELICOPTER.ar}</p>
-                    </div>
-                  </div>
-                  <StateChip state={helicopterState} />
-                </div>
-                <p className="text-[11px] text-[#5a6a82] leading-relaxed">{HELICOPTER.what}</p>
-                <div className="rounded-lg bg-base/50 border border-border-subtle p-3 space-y-1.5">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[10px] uppercase tracking-wider text-[#5a6a82]">station</span>
-                    <span className="text-xs font-mono text-[#e6edf5]">
-                      {stationOf('helicopter')?.station_identifier ?? '—'}
-                    </span>
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-[10px] uppercase tracking-wider text-[#5a6a82]">heartbeat</span>
-                    <span className="text-xs font-mono text-[#8b9bb4]">
-                      {(() => {
-                        const bound = stationOf('helicopter');
-                        const age = heartbeatAgeMs(deviceOf(bound?.station_identifier), now);
-                        return age === null ? 'none received' : humanAge(age);
-                      })()}
-                    </span>
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-[10px] uppercase tracking-wider text-[#5a6a82]">reports / 24h</span>
-                    <span className="text-xs font-mono text-[#e6edf5]">
-                      {eventsFor(stationOf('helicopter')?.station_identifier).filter(
-                        (ev) => now - new Date(ev.detected_at).getTime() < 24 * 60 * 60 * 1000
-                      ).length}
-                    </span>
-                  </div>
-                </div>
-                {!stationOf('helicopter') && (
-                  <p className="text-[11px] text-[#5a6a82] italic">
-                    No bridge has reported yet. An IR transmitter board (ESP32 + IR LED, with a receiver to
-                    learn the remote) has to exist before this can be driven or tracked.
-                  </p>
-                )}
-                {canEdit && (
-                  <div className="mt-auto pt-1">
-                    <label className="text-[10px] uppercase tracking-wider text-[#5a6a82] flex items-center gap-1 mb-1">
-                      <Link2 size={11} /> bind station
-                    </label>
-                    <select
-                      className="input-field text-xs"
-                      value={stationOf('helicopter')?.station_identifier ?? ''}
-                      disabled={busyRole === 'helicopter'}
-                      onChange={(e) => handleBind('helicopter', e.target.value)}
-                    >
-                      <option value="">— not bound —</option>
-                      {bindable.map((s) => (
-                        <option key={s.identifier} value={s.identifier}>
-                          {s.identifier}
-                          {s.deviceName ? ` · ${s.deviceName}` : ' · events only, no heartbeat yet'}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                )}
-              </div>
-
-              {/* The cars: two explicit empty slots until he says what they are. */}
-              <div className="card p-5 flex flex-col gap-3">
-                <div className="flex items-start justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    <span className="w-9 h-9 rounded-lg flex items-center justify-center bg-white/5 text-[#8b9bb4]">
-                      <Car size={20} />
-                    </span>
-                    <div>
-                      <p className="text-sm font-semibold text-[#e6edf5]">The two cars</p>
-                      <p className="text-[11px] text-[#8b9bb4]" dir="rtl">العربيتين</p>
-                    </div>
-                  </div>
-                  <StateChip state="unconfigured" />
-                </div>
-                <p className="text-[11px] text-[#5a6a82] leading-relaxed">
-                  Two slots are held for them, and nothing is filled in: we do not know yet whether they are
-                  models that move, boards in the room, or something else. Say what they are and each one gets
-                  a station identifier, a heartbeat and its own row of events.
-                </p>
-                <div className="space-y-2">
-                  {CARS.map((car) => (
-                    <div
-                      key={car.role}
-                      className="flex items-center justify-between gap-3 rounded-lg border border-dashed border-border-subtle bg-base/30 px-3 py-2"
-                    >
-                      <div className="flex items-center gap-2 min-w-0">
-                        <span className="text-[#5a6a82]">{car.icon}</span>
-                        <span className="text-xs text-[#8b9bb4]">{car.name}</span>
-                        <span className="text-[11px] text-[#5a6a82]" dir="rtl">{car.ar}</span>
-                      </div>
-                      <span className="text-[10px] font-mono text-warning whitespace-nowrap">
-                        what is it?
-                      </span>
-                    </div>
-                  ))}
-                </div>
-                <p className="text-[10px] text-[#5a6a82] mt-auto">
-                  The role names <span className="font-mono">car_1</span> and{' '}
-                  <span className="font-mono">car_2</span> are already allowed by the database, so binding one
-                  is a dropdown away once we know.
-                </p>
-              </div>
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+              {OBJECTS.map((def) => {
+                const bound = stationOf(def.role);
+                return (
+                  <StationPanel
+                    key={def.role}
+                    def={def}
+                    bound={bound}
+                    device={deviceOf(bound?.station_identifier)}
+                    state={stateOf(def.role)}
+                    events={eventsFor(bound?.station_identifier)}
+                    presence={presence}
+                    deliveryByEvent={deliveryByEvent}
+                    canEdit={canEdit}
+                    busy={busyRole === def.role}
+                    now={now}
+                    bindable={bindable}
+                    onBind={handleBind}
+                  />
+                );
+              })}
             </div>
           </div>
 
@@ -832,9 +752,9 @@ export function HardwareThertixPage({ onNavigate }: { onNavigate?: (page: PageId
         <p className="text-[11px] text-[#5a6a82] leading-relaxed">
           How this page decides what to show: connection comes from the heartbeat age (under{' '}
           {Math.round(HEARTBEAT_FRESH_MS / 1000)} seconds), not from a stored status column, so a board that
-          went quiet is reported as not connected. Every row is a real row in the platform database. The cars
-          are empty slots on purpose: their role exists, but nothing is claimed about what they are until you
-          say.
+          went quiet is reported as not connected. Every row is a real row in the platform database. The two
+          robot cars and the helicopter are objects, not presence sensors, and each one reports as its own
+          station once its board is bound and checking in; until then the panel says so instead of guessing.
         </p>
       </div>
     </div>
