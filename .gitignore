@@ -1,0 +1,8 @@
+# The downloaded attack platform and the local event log.
+.demo/
+demo/.state/
+# Runtime configuration (ingest URL/token, control token).
+gateway/.env.local
+gateway/.env
+node_modules/
+dist-pages/
