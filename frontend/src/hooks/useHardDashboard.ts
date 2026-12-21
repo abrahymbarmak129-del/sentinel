@@ -11,7 +11,20 @@ import type { SecurityEvent } from '@/types';
  * and a Telegram message that was never configured is reported as skipped.
  */
 
-export type StationRoleName = 'display' | 'physical' | 'vault';
+/**
+ * Every part a physical thing can play. The radar and the objects that move were
+ * added with Hardware Thertix; `physical` stays as the third station of the Hard
+ * Dashboard. The database carries the same list as a check constraint
+ * (20261221220000_hardware_thertix_station_roles.sql).
+ */
+export type StationRoleName =
+  | 'display'
+  | 'physical'
+  | 'vault'
+  | 'radar'
+  | 'helicopter'
+  | 'car_1'
+  | 'car_2';
 
 export interface StationRole {
   id: string;
