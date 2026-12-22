@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useState } from 'react';
-import { supabase } from '@/lib/supabase';
 
 /**
  * Red Team / Blue Team: the two sides, the honeypot they both work from, and
@@ -139,76 +138,4 @@ export function useHoneypotSensor(pollMs = 5000): HoneypotState {
   }, [pollMs, tick]);
 
   return { status, health, stats, error, base: HONEYPOT_BASE, checkedAt, refetch };
-}
-
-/**
- * Exact row counts, so a card never claims "0 in 24h" because the page only
- * fetched the newest fifty rows.
- */
-export async function countRows(
-  table: 'waf_events' | 'attack_classifications' | 'blocked_ips' | 'security_events',
-  sinceMs?: number,
-  filter?: { column: string; value: string }
-): Promise<number> {
-  let query = supabase.from(table).select('id', { count: 'exact', head: true });
-  if (sinceMs !== undefined) {
-    query = query.gte('created_at', new Date(Date.now() - sinceMs).toISOString());
-  }
-  if (filter) query = query.eq(filter.column, filter.value);
-  const { count, error } = await query;
-  if (error) return 0;
-  return count ?? 0;
-}
-
-export interface TeamCounts {
-  attacks24h: number;
-  blocked24h: number;
-  allowed24h: number;
-  classifications24h: number;
-  blockedIps: number;
-  loading: boolean;
-}
-
-const DAY_MS = 24 * 60 * 60 * 1000;
-
-export function useTeamCounts(pollMs = 15000): TeamCounts {
-  const [state, setState] = useState<TeamCounts>({
-    attacks24h: 0,
-    blocked24h: 0,
-    allowed24h: 0,
-    classifications24h: 0,
-    blockedIps: 0,
-    loading: true,
-  });
-
-  useEffect(() => {
-    let cancelled = false;
-
-    async function read() {
-      const [attacks, blocked, classifications, ips] = await Promise.all([
-        countRows('waf_events', DAY_MS),
-        countRows('waf_events', DAY_MS, { column: 'action_taken', value: 'blocked' }),
-        countRows('attack_classifications', DAY_MS),
-        countRows('blocked_ips', DAY_MS),
-      ]);
-      if (cancelled) return;
-      setState({
-        attacks24h: attacks,
-        blocked24h: blocked,
-        allowed24h: Math.max(0, attacks - blocked),
-        classifications24h: classifications,
-        blockedIps: ips,
-        loading: false,
-      });
-    }
-
-    void read();
-    const poll = setInterval(read, pollMs);
-    return () => {
-      cancelled = true;
-      clearInterval(poll);
-    };
-  }, [pollMs]);
-
-  return state;
 }

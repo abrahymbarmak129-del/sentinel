@@ -13,8 +13,8 @@ import { SectionHeader } from '@/components/SectionHeader';
 import { SeverityBadge } from '@/components/Badges';
 import { LoadingState } from '@/components/States';
 import { timeAgo } from '@/lib/format';
-import { useClassifications, useWafEvents } from '@/hooks/useData';
-import { useHoneypotSensor, useTeamCounts, HONEYPOT_BASE } from '@/hooks/useTeamOps';
+import { useBlockedIps, useClassifications, useWafEvents } from '@/hooks/useData';
+import { useHoneypotSensor, HONEYPOT_BASE } from '@/hooks/useTeamOps';
 import { ATTACKS, ATTACK_CATEGORIES, CATEGORY_LABEL } from '@/lib/attackPayloads';
 
 /**
@@ -36,6 +36,9 @@ const RED = '#f87171';
 const BLUE = '#60a5fa';
 const AMBER = '#f59e0b';
 const DAY_MS = 24 * 60 * 60 * 1000;
+/** How many rows of each table the page reads. The cards say "last 24 h", and
+ *  every count is taken from these rows, never from a sampled list beside them. */
+const FETCH_LIMIT = 1000;
 
 function Stat({ label, value, hint, tone }: { label: string; value: string; hint?: string; tone?: string }) {
   return (
@@ -75,12 +78,31 @@ function DatasetRow({
 
 export function TeamsPage() {
   const honeypot = useHoneypotSensor();
-  const counts = useTeamCounts();
-  const { data: wafEvents, loading: wafLoading } = useWafEvents(400);
-  const { data: classifications } = useClassifications(400);
+  const { data: wafEvents, loading: wafLoading } = useWafEvents(FETCH_LIMIT);
+  const { data: classifications } = useClassifications(FETCH_LIMIT);
+  const { data: blockedIps } = useBlockedIps();
 
   const lastAttack = wafEvents[0];
-  const blockRate = counts.attacks24h > 0 ? Math.round((counts.blocked24h / counts.attacks24h) * 100) : null;
+
+  // Every number on this page comes from one fetch of each table, filtered to the
+  // same 24 h window, so a card can never disagree with the list beside it.
+  const counts = useMemo(() => {
+    const since = Date.now() - DAY_MS;
+    const inWindow = wafEvents.filter((ev) => new Date(ev.created_at).getTime() >= since);
+    const blocked = inWindow.filter((ev) => ev.action_taken === 'blocked').length;
+    return {
+      attacks24h: inWindow.length,
+      blocked24h: blocked,
+      allowed24h: inWindow.length - blocked,
+      classifications24h: classifications.filter(
+        (c) => new Date(c.created_at).getTime() >= since
+      ).length,
+      blockedIps: blockedIps.filter((ip) => ip.is_active).length,
+    };
+  }, [wafEvents, classifications, blockedIps]);
+
+  const blockRate =
+    counts.attacks24h > 0 ? Math.round((counts.blocked24h / counts.attacks24h) * 100) : null;
 
   // The two lists below count the last 24 h, the same window as the cards, so a
   // reader never sees 66 verdicts next to a card that says 9.
@@ -136,7 +158,7 @@ export function TeamsPage() {
             Fires the corpus at the gateway and studies what the honeypot collects.
           </p>
           <p className="text-2xl font-bold mt-2" style={{ color: RED }}>
-            {counts.loading ? '—' : counts.attacks24h}
+            {wafLoading ? '—' : counts.attacks24h}
           </p>
           <p className="text-[10px] text-[#5a6a82]">requests sent in the last 24 h</p>
         </div>
@@ -201,7 +223,7 @@ export function TeamsPage() {
             Reads every request and answers it: blocked, classified, or let through.
           </p>
           <p className="text-2xl font-bold mt-2" style={{ color: BLUE }}>
-            {counts.loading ? '—' : counts.blocked24h}
+            {wafLoading ? '—' : counts.blocked24h}
           </p>
           <p className="text-[10px] text-[#5a6a82]">
             blocked in the last 24 h{blockRate !== null ? ` · ${blockRate}% of what arrived` : ''}
@@ -249,7 +271,7 @@ export function TeamsPage() {
             <Stat label="families" value={String(ATTACK_CATEGORIES.length)} hint="attack classes" />
             <Stat
               label="last 24 h"
-              value={counts.loading ? '—' : String(counts.attacks24h)}
+              value={wafLoading ? '—' : String(counts.attacks24h)}
               hint="fired at the gateway"
             />
           </div>
@@ -324,15 +346,15 @@ export function TeamsPage() {
           </div>
 
           <div className="grid grid-cols-3 gap-2">
-            <Stat label="blocked" value={counts.loading ? '—' : String(counts.blocked24h)} hint="in 24 h" tone={BLUE} />
+            <Stat label="blocked" value={wafLoading ? '—' : String(counts.blocked24h)} hint="in 24 h" tone={BLUE} />
             <Stat
               label="let through"
-              value={counts.loading ? '—' : String(counts.allowed24h)}
+              value={wafLoading ? '—' : String(counts.allowed24h)}
               hint="no rule matched"
             />
             <Stat
               label="classified"
-              value={counts.loading ? '—' : String(counts.classifications24h)}
+              value={wafLoading ? '—' : String(counts.classifications24h)}
               hint="by the model"
             />
           </div>
@@ -342,7 +364,7 @@ export function TeamsPage() {
           </p>
           <div className="rounded-lg bg-base/40 border border-border-subtle px-3 py-1">
             <DatasetRow
-              what={counts.loading ? 'labelled rows' : `${counts.classifications24h} classifications + ${counts.attacks24h} verdicts`}
+              what={`${counts.classifications24h} classifications + ${counts.attacks24h} verdicts`}
               source="waf_events, attack_classifications"
               detail="Every request with the rule that judged it and the model's call, ready to train on."
               live={counts.classifications24h > 0}
@@ -374,7 +396,7 @@ export function TeamsPage() {
           )}
 
           <div className="grid grid-cols-2 gap-2 mt-3">
-            <Stat label="blocked ips" value={counts.loading ? '—' : String(counts.blockedIps)} hint="in 24 h" />
+            <Stat label="blocked ips" value={String(counts.blockedIps)} hint="in 24 h" />
             <Stat
               label="block rate"
               value={blockRate === null ? '—' : `${blockRate}%`}
