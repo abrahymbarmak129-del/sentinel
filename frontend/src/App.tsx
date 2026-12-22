@@ -11,6 +11,7 @@ import { PhysicalPage } from '@/pages/PhysicalPage';
 import { HardDashboardPage } from '@/pages/HardDashboardPage';
 import { HardwareThertixPage } from '@/pages/HardwareThertixPage';
 import { RadarPage } from '@/pages/RadarPage';
+import { TeamsPage } from '@/pages/TeamsPage';
 import { DefensePage } from '@/pages/DefensePage';
 import { AttackPage } from '@/pages/AttackPage';
 import { AlertsPage } from '@/pages/AlertsPage';
@@ -42,6 +43,7 @@ function AppContent() {
       {page === 'audit' && <AuditLogPage />}
       {page === 'hardware' && <HardwareThertixPage onNavigate={setPage} />}
       {page === 'radar' && <RadarPage />}
+      {page === 'teams' && <TeamsPage />}
       {page === 'hard' && <HardDashboardPage />}
       {page === 'physical' && <PhysicalPage />}
       {page === 'defense' && <DefensePage />}

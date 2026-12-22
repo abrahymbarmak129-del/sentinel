@@ -16,6 +16,7 @@ import {
   Activity,
   Boxes,
   Radar,
+  Swords,
 } from 'lucide-react';
 import { Logo } from '@/components/Logo';
 import { PlatformModeBanner } from '@/components/PlatformModeBanner';
@@ -33,6 +34,7 @@ export type PageId =
   | 'hard'
   | 'hardware'
   | 'radar'
+  | 'teams'
   | 'physical'
   | 'alerts'
   | 'defense'
@@ -53,6 +55,7 @@ const NAV_ITEMS: NavItem[] = [
   { id: 'audit', label: 'Audit Log', icon: <ScrollText size={18} />, description: 'Every verdict, in order' },
   { id: 'hardware', label: 'Hardware Thertix', icon: <Boxes size={18} />, description: 'Stations & tracked objects' },
   { id: 'radar', label: 'Radar Thertix', icon: <Radar size={18} />, description: 'Presence on the safe' },
+  { id: 'teams', label: 'Red / Blue Team', icon: <Swords size={18} />, description: 'Two sides, one exchange' },
   { id: 'hard', label: 'Hard Dashboard', icon: <Activity size={18} />, description: 'Three stations, one chain' },
   { id: 'physical', label: 'Physical Security', icon: <Cpu size={18} />, description: 'ESP32 devices' },
   { id: 'defense', label: 'Defense Control', icon: <ShieldCheck size={18} />, description: 'Modes & gateway' },
