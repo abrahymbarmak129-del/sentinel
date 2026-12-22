@@ -382,12 +382,12 @@ function StationPanel({
             {sweep.error
               ? 'the sweep table is missing; run 20261222070000_radar_live_sweep.sql'
               : sweep.empty
-                ? 'the bridge has not sent a reading yet'
+                ? 'no reading has arrived: connect the cable or start the bridge'
                 : sweep.live
                   ? sweep.hit
                     ? 'something inside range'
                     : 'nothing inside range'
-                  : 'the beam is where the servo stopped; check the bridge'}
+                  : 'the beam is where the servo stopped; connect the cable or check the bridge'}
           </p>
         </div>
       )}

@@ -95,9 +95,9 @@ function SweepPanel({
   const detail = notWired
     ? `The platform cannot read the sweep yet: ${sweep.error}. The migration 20261222070000_radar_live_sweep.sql has to run before the bridge has anywhere to write.`
     : !hasReading
-    ? 'No reading has arrived from the sweeping radar. The board prints one line per reading over USB; the laptop bridge has to be running for any of it to reach this page.'
+    ? 'No reading has arrived from the sweeping radar. The board prints one line per reading over USB: press Connect station below to read it from this page, or run the bridge on the laptop.'
     : !fresh
-      ? `The last reading was ${Math.round((sweep.ageMs ?? 0) / 1000)} s ago, so the beam is where the servo stopped. Check the bridge on the laptop.`
+      ? `The last reading was ${Math.round((sweep.ageMs ?? 0) / 1000)} s ago, so the beam is where the servo stopped. Either press Connect station below and read the board over the cable, or check the bridge on the laptop.`
       : inRange
         ? `Something is ${distance} cm away at ${angle}°, inside the ${sweep.rangeCm ?? 40} cm range.`
         : distance === null || distance >= 900
