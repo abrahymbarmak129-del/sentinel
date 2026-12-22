@@ -118,3 +118,25 @@ with its accent and the six read as one family at the 48px tile size.
    the console, behind the same login.
 3. Flash the radar sketch, insert its token row, bind `station-radar` to the
    Radar role on the page.
+
+## The cable, without the bridge
+
+The radar used to reach the platform through a Python bridge on the laptop. The
+page can now do that job itself, over the USB cable, with Web Serial:
+
+1. Plug the board in, open Radar Thertix (or the Radar panel on Hardware Thertix).
+2. Press **Connect station** and pick the port. Chrome or Edge only, on the https
+   page; the button has to be the click that asks, or the browser refuses.
+3. The page opens the port at 115200 and reads the same lines the bridge read:
+   `{"t":"radar",...}` goes to `radar_live_report`, `{"t":"hello"}` and
+   `{"t":"hb"}` go to `station_heartbeat`, and `{"t":"hit","hit":true}` writes one
+   `station_event` presence plus a `presence_hold` every 15 s while it stays true.
+   Lines starting with `#` are debug text and are ignored.
+4. The station token is fetched for the signed-in admin by `station_serial_token`
+   and kept in memory. It is never in the bundle, never in storage, never in the
+   repo. Without it the port opens and nothing is sent, and the panel says so.
+
+The drawing still reads `radar_live` over Supabase, so the page shows the same
+sweep whether the cable is in this computer or another one. The stream lives in
+the tab: close it and the sweep goes stale and says so, which is the honest state -
+a frozen beam and a stopped servo look identical.

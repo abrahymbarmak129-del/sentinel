@@ -22,6 +22,8 @@ import {
   PRESENCE_HOLD_MS,
   RADAR_SWEEP_LIVE_MS,
 } from '@/hooks/useRadar';
+import { useSerialStation } from '@/hooks/useSerialStation';
+import { SerialConnect } from '@/components/SerialConnect';
 import { HEARTBEAT_FRESH_MS } from '@/lib/stations';
 import { formatDateTime, timeAgo } from '@/lib/format';
 
@@ -246,6 +248,8 @@ function SweepPanel({
 export function RadarPage() {
   const radar = useRadarStation(40);
   const sweep = useRadarSweep(RADAR_STATION_ID);
+  // The cable, when it is plugged into this computer: same job the bridge did.
+  const serial = useSerialStation(RADAR_STATION_ID);
   const {
     detections,
     lastDetectionAt,
@@ -418,6 +422,9 @@ export function RadarPage() {
 
       {/* The sweep: the servo's own angle and the distance it just measured. */}
       <SweepPanel sweep={sweep} presenceState={state} />
+
+      {/* No bridge, no second program: the page reads the board over the cable. */}
+      <SerialConnect serial={serial} station={RADAR_STATION_ID} />
 
       {/* Counters */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">

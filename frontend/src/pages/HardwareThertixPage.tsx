@@ -34,6 +34,8 @@ import {
   type StationRoleName,
 } from '@/hooks/useHardDashboard';
 import { RADAR_STATION_ID, useRadarSweep, type RadarSweep } from '@/hooks/useRadar';
+import { useSerialStation, type SerialStation } from '@/hooks/useSerialStation';
+import { SerialConnect } from '@/components/SerialConnect';
 import {
   isRadarHold,
   radarPresence,
@@ -286,6 +288,8 @@ interface StationPanelProps {
   events: StationEvent[];
   presence: RadarPresence;
   sweep?: RadarSweep;
+  serial?: SerialStation;
+  serialStation?: string;
   deliveryByEvent: Map<string, string>;
   canEdit: boolean;
   busy: boolean;
@@ -302,6 +306,8 @@ function StationPanel({
   events,
   presence,
   sweep,
+  serial,
+  serialStation,
   deliveryByEvent,
   canEdit,
   busy,
@@ -384,6 +390,10 @@ function StationPanel({
                   : 'the beam is where the servo stopped; check the bridge'}
           </p>
         </div>
+      )}
+
+      {def.role === 'radar' && serial && (
+        <SerialConnect serial={serial} station={serialStation ?? RADAR_STATION_ID} compact />
       )}
 
       <div className="rounded-lg bg-base/50 border border-border-subtle p-3 space-y-1.5">
@@ -542,6 +552,9 @@ export function HardwareThertixPage({ onNavigate }: { onNavigate?: (page: PageId
   const radarBound = stationOf('radar');
   const presence = radarPresence(events, radarBound?.station_identifier, now);
   const radarSweep = useRadarSweep(radarBound?.station_identifier ?? RADAR_STATION_ID);
+  // The cable path: the page reads the board's USB serial itself, no bridge.
+  const radarSerialStation = radarBound?.station_identifier ?? RADAR_STATION_ID;
+  const radarSerial = useSerialStation(radarSerialStation);
 
   const stationStates = STATIONS.map((s) => stateOf(s.role));
   const objectStates = OBJECTS.map((o) => stateOf(o.role));
@@ -686,6 +699,8 @@ export function HardwareThertixPage({ onNavigate }: { onNavigate?: (page: PageId
                     events={eventsFor(bound?.station_identifier)}
                     presence={presence}
                     sweep={def.role === 'radar' ? radarSweep : undefined}
+                    serial={def.role === 'radar' ? radarSerial : undefined}
+                    serialStation={radarSerialStation}
                     deliveryByEvent={deliveryByEvent}
                     canEdit={canEdit}
                     busy={busyRole === def.role}
@@ -723,6 +738,8 @@ export function HardwareThertixPage({ onNavigate }: { onNavigate?: (page: PageId
                     events={eventsFor(bound?.station_identifier)}
                     presence={presence}
                     sweep={def.role === 'radar' ? radarSweep : undefined}
+                    serial={def.role === 'radar' ? radarSerial : undefined}
+                    serialStation={radarSerialStation}
                     deliveryByEvent={deliveryByEvent}
                     canEdit={canEdit}
                     busy={busyRole === def.role}
