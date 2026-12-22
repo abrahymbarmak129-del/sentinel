@@ -35,6 +35,7 @@ import { ATTACKS, ATTACK_CATEGORIES, CATEGORY_LABEL } from '@/lib/attackPayloads
 const RED = '#f87171';
 const BLUE = '#60a5fa';
 const AMBER = '#f59e0b';
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 function Stat({ label, value, hint, tone }: { label: string; value: string; hint?: string; tone?: string }) {
   return (
@@ -75,16 +76,20 @@ function DatasetRow({
 export function TeamsPage() {
   const honeypot = useHoneypotSensor();
   const counts = useTeamCounts();
-  const { data: wafEvents, loading: wafLoading } = useWafEvents(80);
-  const { data: classifications } = useClassifications(200);
+  const { data: wafEvents, loading: wafLoading } = useWafEvents(400);
+  const { data: classifications } = useClassifications(400);
 
   const lastAttack = wafEvents[0];
   const blockRate = counts.attacks24h > 0 ? Math.round((counts.blocked24h / counts.attacks24h) * 100) : null;
 
-  // What the model called the traffic it saw, newest 200 rows.
+  // The two lists below count the last 24 h, the same window as the cards, so a
+  // reader never sees 66 verdicts next to a card that says 9.
+  // What the model called the traffic it saw, last 24 h.
   const topCategories = useMemo(() => {
+    const since = Date.now() - DAY_MS;
     const map = new Map<string, number>();
     for (const c of classifications) {
+      if (new Date(c.created_at).getTime() < since) continue;
       const key = c.predicted_category;
       map.set(key, (map.get(key) ?? 0) + 1);
     }
@@ -93,8 +98,10 @@ export function TeamsPage() {
 
   // The rules the red team keeps tripping: what the blue team catches them on.
   const topRules = useMemo(() => {
+    const since = Date.now() - DAY_MS;
     const map = new Map<string, number>();
     for (const ev of wafEvents) {
+      if (new Date(ev.created_at).getTime() < since) continue;
       const key = ev.rule_name ?? 'no rule (passed)';
       map.set(key, (map.get(key) ?? 0) + 1);
     }
@@ -270,7 +277,7 @@ export function TeamsPage() {
           </div>
 
           <p className="text-[10px] uppercase tracking-wider text-[#5a6a82] mt-4 mb-1">
-            what the blue team caught it on
+            what the blue team caught it on · last 24 h
           </p>
           {topRules.length === 0 ? (
             <p className="text-[11px] text-[#5a6a82] italic">No gateway verdicts recorded yet.</p>
@@ -349,7 +356,7 @@ export function TeamsPage() {
           </div>
 
           <p className="text-[10px] uppercase tracking-wider text-[#5a6a82] mt-4 mb-1">
-            what the model called it
+            what the model called it · last 24 h
           </p>
           {topCategories.length === 0 ? (
             <p className="text-[11px] text-[#5a6a82] italic">No classifications recorded yet.</p>
@@ -402,7 +409,7 @@ export function TeamsPage() {
           </div>
         ) : (
           <div className="flex flex-col gap-2 max-h-[420px] overflow-y-auto">
-            {wafEvents.map((ev) => {
+            {wafEvents.slice(0, 80).map((ev) => {
               const blocked = ev.action_taken === 'blocked';
               return (
                 <div
