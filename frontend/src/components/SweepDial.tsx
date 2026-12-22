@@ -111,8 +111,8 @@ export function SweepDial({
         const y = CY - radius * Math.sin(rad);
         return (
           <g key={point.id} opacity={opacity}>
-            <circle cx={x} cy={y} r="7" fill="#dc262633" />
-            <circle cx={x} cy={y} r="3.2" fill="#dc2626" />
+            <circle cx={x} cy={y} r="9" fill="#dc262633" />
+            <circle cx={x} cy={y} r="4.2" fill="#dc2626" />
           </g>
         );
       })}

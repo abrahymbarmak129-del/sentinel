@@ -168,7 +168,9 @@ function SweepPanel({
           />
           <p className="text-[10px] text-[#5a6a82] mt-1 text-center font-mono">
             {marks === 0
-              ? 'no marks on the disc'
+              ? hasReading
+                ? 'no marks yet: nothing has come inside the range'
+                : 'no marks on the disc'
               : `${marks} detection${marks === 1 ? '' : 's'} still fading`}{' '}
             · marks fade out by {TRAIL_WINDOW_MS / 1000} s
           </p>
