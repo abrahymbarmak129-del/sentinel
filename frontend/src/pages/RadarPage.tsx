@@ -16,13 +16,16 @@ import { SeverityBadge } from '@/components/Badges';
 import {
   useRadarStation,
   useRadarSweep,
+  useDetectionTrail,
   eventKind,
   eventSensor,
   RADAR_STATION_ID,
   PRESENCE_HOLD_MS,
   RADAR_SWEEP_LIVE_MS,
+  TRAIL_WINDOW_MS,
 } from '@/hooks/useRadar';
 import { useSerialStation } from '@/hooks/useSerialStation';
+import { SweepDial, markOpacity } from '@/components/SweepDial';
 import { SerialConnect } from '@/components/SerialConnect';
 import { HEARTBEAT_FRESH_MS } from '@/lib/stations';
 import { formatDateTime, timeAgo } from '@/lib/format';
@@ -54,9 +57,11 @@ const ACCENTS = {
  */
 function SweepPanel({
   sweep,
+  trail,
   presenceState,
 }: {
   sweep: ReturnType<typeof useRadarSweep>;
+  trail: ReturnType<typeof useDetectionTrail>;
   presenceState: 'presence' | 'clear' | 'offline';
 }) {
   const notWired = Boolean(sweep.error);
@@ -65,22 +70,10 @@ function SweepPanel({
   const inRange = fresh && sweep.hit;
   const tone = !hasReading ? '#5a6a82' : !fresh ? '#f59e0b' : inRange ? '#dc2626' : '#10b981';
 
-  const maxRange = Math.max(sweep.rangeCm ?? 40, 100);
   const angle = sweep.angle ?? 90;
-  const radians = (angle * Math.PI) / 180;
-  const cx = 180;
-  const cy = 168;
-  const r = 148;
-  const beamX = cx - r * Math.cos(radians);
-  const beamY = cy - r * Math.sin(radians);
-
   const distance = sweep.distanceCm;
-  const dotRadius =
-    fresh && distance !== null && distance < 900
-      ? Math.max(6, Math.min(r, (distance / maxRange) * r))
-      : null;
-  const dotX = dotRadius === null ? 0 : cx - dotRadius * Math.cos(radians);
-  const dotY = dotRadius === null ? 0 : cy - dotRadius * Math.sin(radians);
+  // Marks that are still visible on the disc, not every mark ever made.
+  const marks = trail.points.filter((p) => markOpacity(p.at, trail.now) > 0.02).length;
 
   const headline = notWired
     ? 'SWEEP NOT WIRED'
@@ -161,75 +154,24 @@ function SweepPanel({
         </div>
 
         <div className="justify-self-center lg:justify-self-end">
-          <svg width={360} height={196} viewBox="0 0 360 196" role="img" aria-label="radar sweep">
-            {/* the half circle the servo covers */}
-            <path
-              d={`M${cx - r} ${cy} A${r} ${r} 0 0 1 ${cx + r} ${cy}`}
-              fill="none"
-              stroke={`${tone}55`}
-              strokeWidth="1.5"
-            />
-            {/* range rings at a third and two thirds of the range */}
-            {[0.33, 0.66].map((f) => (
-              <path
-                key={f}
-                d={`M${cx - r * f} ${cy} A${r * f} ${r * f} 0 0 1 ${cx + r * f} ${cy}`}
-                fill="none"
-                stroke="#1e2a3a"
-                strokeWidth="1"
-              />
-            ))}
-            {/* ticks every 30 degrees */}
-            {[0, 30, 60, 90, 120, 150, 180].map((deg) => {
-              const rad = (deg * Math.PI) / 180;
-              return (
-                <line
-                  key={deg}
-                  x1={cx - (r - 8) * Math.cos(rad)}
-                  y1={cy - (r - 8) * Math.sin(rad)}
-                  x2={cx - r * Math.cos(rad)}
-                  y2={cy - r * Math.sin(rad)}
-                  stroke="#283649"
-                  strokeWidth="1"
-                />
-              );
-            })}
-            <line x1={cx - r} y1={cy} x2={cx + r} y2={cy} stroke="#283649" strokeWidth="1" />
-
-            {/* the beam, at the angle the servo reported */}
-            {hasReading && (
-              <line
-                x1={cx}
-                y1={cy}
-                x2={beamX}
-                y2={beamY}
-                stroke={tone}
-                strokeWidth={inRange ? 3 : 2}
-                opacity={fresh ? 0.95 : 0.35}
-                strokeLinecap="round"
-              />
-            )}
-            <circle cx={cx} cy={cy} r="4" fill={tone} opacity={fresh ? 1 : 0.4} />
-
-            {/* what the sonar found on that beam */}
-            {dotRadius !== null && (
-              <>
-                <circle cx={dotX} cy={dotY} r="7" fill={`${tone}33`} />
-                <circle cx={dotX} cy={dotY} r="3.5" fill={tone} />
-              </>
-            )}
-
-            {/* the numbers, under the arc */}
-            <text x={cx - r} y={cy + 18} fill="#5a6a82" fontSize="10" fontFamily="monospace">
-              0°
-            </text>
-            <text x={cx - 12} y={cy + 18} fill="#5a6a82" fontSize="10" fontFamily="monospace">
-              90°
-            </text>
-            <text x={cx + r - 14} y={cy + 18} fill="#5a6a82" fontSize="10" fontFamily="monospace">
-              180°
-            </text>
-          </svg>
+          <SweepDial
+            angle={sweep.angle}
+            distanceCm={distance}
+            rangeCm={sweep.rangeCm}
+            inRange={inRange}
+            fresh={fresh}
+            hasReading={hasReading}
+            tone={tone}
+            points={trail.points}
+            now={trail.now}
+            width={360}
+          />
+          <p className="text-[10px] text-[#5a6a82] mt-1 text-center font-mono">
+            {marks === 0
+              ? 'no marks on the disc'
+              : `${marks} detection${marks === 1 ? '' : 's'} still fading`}{' '}
+            · marks fade out by {TRAIL_WINDOW_MS / 1000} s
+          </p>
         </div>
       </div>
 
@@ -248,8 +190,13 @@ function SweepPanel({
 export function RadarPage() {
   const radar = useRadarStation(40);
   const sweep = useRadarSweep(RADAR_STATION_ID);
+  // Every reading that found something leaves a mark that fades.
+  const trail = useDetectionTrail(sweep);
   // The cable, when it is plugged into this computer: same job the bridge did.
-  const serial = useSerialStation(RADAR_STATION_ID);
+  // The cable sees every sweep step, so it feeds the disc at full resolution.
+  const serial = useSerialStation(RADAR_STATION_ID, {
+    onDetection: (reading) => trail.add(reading.angle, reading.distanceCm),
+  });
   const {
     detections,
     lastDetectionAt,
@@ -421,7 +368,7 @@ export function RadarPage() {
       </div>
 
       {/* The sweep: the servo's own angle and the distance it just measured. */}
-      <SweepPanel sweep={sweep} presenceState={state} />
+      <SweepPanel sweep={sweep} trail={trail} presenceState={state} />
 
       {/* No bridge, no second program: the page reads the board over the cable. */}
       <SerialConnect serial={serial} station={RADAR_STATION_ID} />

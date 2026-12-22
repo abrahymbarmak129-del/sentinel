@@ -33,7 +33,13 @@ import {
   type StationRole,
   type StationRoleName,
 } from '@/hooks/useHardDashboard';
-import { RADAR_STATION_ID, useRadarSweep, type RadarSweep } from '@/hooks/useRadar';
+import {
+  RADAR_STATION_ID,
+  useRadarSweep,
+  useDetectionTrail,
+  type RadarSweep,
+} from '@/hooks/useRadar';
+import { SweepDial } from '@/components/SweepDial';
 import { useSerialStation, type SerialStation } from '@/hooks/useSerialStation';
 import { SerialConnect } from '@/components/SerialConnect';
 import {
@@ -288,6 +294,7 @@ interface StationPanelProps {
   events: StationEvent[];
   presence: RadarPresence;
   sweep?: RadarSweep;
+  trail?: ReturnType<typeof useDetectionTrail>;
   serial?: SerialStation;
   serialStation?: string;
   deliveryByEvent: Map<string, string>;
@@ -306,6 +313,7 @@ function StationPanel({
   events,
   presence,
   sweep,
+  trail,
   serial,
   serialStation,
   deliveryByEvent,
@@ -321,6 +329,12 @@ function StationPanel({
     (ev) => now - new Date(ev.detected_at).getTime() < 24 * 60 * 60 * 1000
   ).length;
   const age = heartbeatAgeMs(device, now);
+
+  // The disc only claims what the newest reading says, plus the marks behind it.
+  const dialHasReading = Boolean(sweep) && sweep!.angle !== null && !sweep!.empty && !sweep!.error;
+  const dialFresh = dialHasReading && Boolean(sweep?.live);
+  const dialInRange = dialFresh && Boolean(sweep?.hit);
+  const dialTone = !dialHasReading ? '#5a6a82' : !dialFresh ? '#f59e0b' : dialInRange ? '#dc2626' : '#10b981';
 
   return (
     <div
@@ -389,6 +403,22 @@ function StationPanel({
                     : 'nothing inside range'
                   : 'the beam is where the servo stopped; connect the cable or check the bridge'}
           </p>
+          {trail && (
+            <div className="flex justify-center mt-2">
+              <SweepDial
+                angle={sweep.angle}
+                distanceCm={sweep.distanceCm}
+                rangeCm={sweep.rangeCm}
+                inRange={dialInRange}
+                fresh={dialFresh}
+                hasReading={dialHasReading}
+                tone={dialTone}
+                points={trail.points}
+                now={trail.now}
+                width={250}
+              />
+            </div>
+          )}
         </div>
       )}
 
@@ -554,7 +584,11 @@ export function HardwareThertixPage({ onNavigate }: { onNavigate?: (page: PageId
   const radarSweep = useRadarSweep(radarBound?.station_identifier ?? RADAR_STATION_ID);
   // The cable path: the page reads the board's USB serial itself, no bridge.
   const radarSerialStation = radarBound?.station_identifier ?? RADAR_STATION_ID;
-  const radarSerial = useSerialStation(radarSerialStation);
+  // Marks on the disc: what the readings found, fading with age.
+  const radarTrail = useDetectionTrail(radarSweep);
+  const radarSerial = useSerialStation(radarSerialStation, {
+    onDetection: (reading) => radarTrail.add(reading.angle, reading.distanceCm),
+  });
 
   const stationStates = STATIONS.map((s) => stateOf(s.role));
   const objectStates = OBJECTS.map((o) => stateOf(o.role));
@@ -699,6 +733,7 @@ export function HardwareThertixPage({ onNavigate }: { onNavigate?: (page: PageId
                     events={eventsFor(bound?.station_identifier)}
                     presence={presence}
                     sweep={def.role === 'radar' ? radarSweep : undefined}
+                    trail={def.role === 'radar' ? radarTrail : undefined}
                     serial={def.role === 'radar' ? radarSerial : undefined}
                     serialStation={radarSerialStation}
                     deliveryByEvent={deliveryByEvent}
@@ -738,6 +773,7 @@ export function HardwareThertixPage({ onNavigate }: { onNavigate?: (page: PageId
                     events={eventsFor(bound?.station_identifier)}
                     presence={presence}
                     sweep={def.role === 'radar' ? radarSweep : undefined}
+                    trail={def.role === 'radar' ? radarTrail : undefined}
                     serial={def.role === 'radar' ? radarSerial : undefined}
                     serialStation={radarSerialStation}
                     deliveryByEvent={deliveryByEvent}

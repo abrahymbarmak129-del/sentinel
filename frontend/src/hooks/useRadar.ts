@@ -286,3 +286,93 @@ export function useRadarSweep(
     error,
   };
 }
+
+/**
+ * The trail of detections on the sweep disc.
+ *
+ * The beam shows where the servo is now. This keeps the places the sonar
+ * actually found something, so a body that was seen at 40 degrees a few seconds
+ * ago is still visible when the beam has swept past it. One mark per reading the
+ * page received with `hit` true, at that reading's own timestamp.
+ *
+ * Two rules keep it honest:
+ *   - marks come only from readings that arrived, never from the drawing;
+ *   - they age out by themselves. A stalled stream leaves nothing behind, because
+ *     a mark that never fades would look like a body that is still there.
+ */
+
+export interface TrailPoint {
+  id: string;
+  angle: number;
+  distanceCm: number | null;
+  at: number;
+}
+
+/** A mark is fully bright for this long, then fades. */
+export const TRAIL_HOLD_MS = 2_000;
+
+/** ...and is gone by this age. */
+export const TRAIL_WINDOW_MS = 20_000;
+
+/** Hard cap, so a fast stream cannot grow the array without bound. */
+export const TRAIL_MAX = 120;
+
+export interface DetectionTrail {
+  points: TrailPoint[];
+  add: (angle: number | null, distanceCm: number | null, at?: number) => void;
+  now: number;
+}
+
+export function useDetectionTrail(source?: {
+  angle: number | null;
+  distanceCm: number | null;
+  hit: boolean;
+  updatedAt: string | null;
+}): DetectionTrail {
+  const [points, setPoints] = useState<TrailPoint[]>([]);
+  const [now, setNow] = useState(() => Date.now());
+  const counter = useRef(0);
+  const lastReadingAt = useRef<string | null>(null);
+
+  const add = useCallback((angle: number | null, distanceCm: number | null, at?: number) => {
+    if (angle === null || !Number.isFinite(angle)) return;
+    const when = at ?? Date.now();
+    counter.current += 1;
+    const point: TrailPoint = {
+      id: `${when}-${counter.current}`,
+      angle,
+      distanceCm,
+      at: when,
+    };
+    setPoints((prev) => {
+      const next = [...prev, point];
+      return next.length > TRAIL_MAX ? next.slice(next.length - TRAIL_MAX) : next;
+    });
+  }, []);
+
+  // A new reading from the platform. The row is overwritten in place, so its
+  // updated_at is what says "this is a reading I have not seen yet".
+  useEffect(() => {
+    const at = source?.updatedAt ?? null;
+    if (!at || !source?.hit) return;
+    if (lastReadingAt.current === at) return;
+    lastReadingAt.current = at;
+    const when = new Date(at).getTime();
+    add(source.angle, source.distanceCm, Number.isNaN(when) ? Date.now() : when);
+  }, [source?.updatedAt, source?.hit, source?.angle, source?.distanceCm, add]);
+
+  useEffect(() => {
+    const tick = setInterval(() => {
+      const stamp = Date.now();
+      setNow(stamp);
+      setPoints((prev) =>
+        prev.length && prev[0].at < stamp - TRAIL_WINDOW_MS
+          ? prev.filter((p) => p.at >= stamp - TRAIL_WINDOW_MS)
+          : prev
+      );
+    }, 250);
+    return () => clearInterval(tick);
+  }, []);
+
+  return { points, add, now };
+}

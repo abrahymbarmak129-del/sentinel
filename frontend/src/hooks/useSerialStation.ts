@@ -202,7 +202,20 @@ async function fetchStationToken(
   return { token: null, error: 'the token lookup returned nothing' };
 }
 
-export function useSerialStation(station: string = RADAR_STATION_ID): SerialStation {
+export interface SerialOptions {
+  /**
+   * Called for every reading the board prints with `hit` true, as it arrives.
+   * The cable sees every sweep step, so the page can mark the disc at full
+   * resolution instead of whatever the 500 ms poll of `radar_live` happened to
+   * catch.
+   */
+  onDetection?: (reading: { angle: number | null; distanceCm: number | null }) => void;
+}
+
+export function useSerialStation(
+  station: string = RADAR_STATION_ID,
+  options?: SerialOptions
+): SerialStation {
   const [status, setStatus] = useState<SerialStatus>(() => (serialApi() ? 'idle' : 'unsupported'));
   const [portLabel, setPortLabel] = useState<string | null>(null);
   const [knownPorts, setKnownPorts] = useState(0);
@@ -225,6 +238,10 @@ export function useSerialStation(station: string = RADAR_STATION_ID): SerialStat
   const readingTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const holdInFlightRef = useRef(false);
   const lastHbAtRef = useRef(0);
+  const onDetectionRef = useRef(options?.onDetection);
+  useEffect(() => {
+    onDetectionRef.current = options?.onDetection;
+  }, [options?.onDetection]);
 
   const bump = useCallback((key: keyof SerialCounts, by = 1) => {
     setCounts((prev) => ({ ...prev, [key]: prev[key] + by }));
@@ -314,6 +331,12 @@ export function useSerialStation(station: string = RADAR_STATION_ID): SerialStat
       if (message.kind === 'reading') {
         // Newest reading wins: the timer sends whatever arrived last.
         latestReadingRef.current = message.reading as unknown as Record<string, unknown>;
+        if (message.reading.hit) {
+          onDetectionRef.current?.({
+            angle: message.reading.angle,
+            distanceCm: message.reading.distance_cm,
+          });
+        }
         return;
       }
 
