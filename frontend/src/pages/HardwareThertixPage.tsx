@@ -355,7 +355,13 @@ function StationPanel({
               className="text-[10px] font-mono"
               style={{ color: sweep.live ? '#10b981' : '#f59e0b' }}
             >
-              {sweep.empty ? 'no reading yet' : sweep.live ? 'reading now' : 'stale'}
+              {sweep.error
+                ? 'not wired'
+                : sweep.empty
+                  ? 'no reading yet'
+                  : sweep.live
+                    ? 'reading now'
+                    : 'stale'}
             </span>
           </div>
           <p className="text-xs font-mono text-[#e6edf5] mt-1">
@@ -367,13 +373,15 @@ function StationPanel({
             )}
           </p>
           <p className="text-[10px] text-[#5a6a82] mt-0.5">
-            {sweep.empty
-              ? 'the bridge has not sent a reading yet'
-              : sweep.live
-                ? sweep.hit
-                  ? 'something inside range'
-                  : 'nothing inside range'
-                : 'the beam is where the servo stopped; check the bridge'}
+            {sweep.error
+              ? 'the sweep table is missing; run 20261222070000_radar_live_sweep.sql'
+              : sweep.empty
+                ? 'the bridge has not sent a reading yet'
+                : sweep.live
+                  ? sweep.hit
+                    ? 'something inside range'
+                    : 'nothing inside range'
+                  : 'the beam is where the servo stopped; check the bridge'}
           </p>
         </div>
       )}
