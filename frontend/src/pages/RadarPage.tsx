@@ -15,10 +15,12 @@ import { LoadingState, EmptyState, ErrorState } from '@/components/States';
 import { SeverityBadge } from '@/components/Badges';
 import {
   useRadarStation,
+  useRadarSweep,
   eventKind,
   eventSensor,
   RADAR_STATION_ID,
   PRESENCE_HOLD_MS,
+  RADAR_SWEEP_LIVE_MS,
 } from '@/hooks/useRadar';
 import { HEARTBEAT_FRESH_MS } from '@/lib/stations';
 import { formatDateTime, timeAgo } from '@/lib/format';
@@ -40,8 +42,210 @@ const ACCENTS = {
   offline: '#ef4444',
 } as const;
 
+/**
+ * The sweep.
+ *
+ * A drawing of the half circle the servo actually covers, with the beam where the
+ * servo is and a dot where the sonar found something. Everything on it comes from
+ * the newest reading in `radar_live`; when that reading goes stale the beam stops
+ * and the panel says so, because a frozen beam and a stopped servo look the same.
+ */
+function SweepPanel({
+  sweep,
+  presenceState,
+}: {
+  sweep: ReturnType<typeof useRadarSweep>;
+  presenceState: 'presence' | 'clear' | 'offline';
+}) {
+  const notWired = Boolean(sweep.error);
+  const hasReading = sweep.angle !== null && !sweep.empty && !notWired;
+  const fresh = hasReading && sweep.live;
+  const inRange = fresh && sweep.hit;
+  const tone = !hasReading ? '#5a6a82' : !fresh ? '#f59e0b' : inRange ? '#dc2626' : '#10b981';
+
+  const maxRange = Math.max(sweep.rangeCm ?? 40, 100);
+  const angle = sweep.angle ?? 90;
+  const radians = (angle * Math.PI) / 180;
+  const cx = 180;
+  const cy = 168;
+  const r = 148;
+  const beamX = cx - r * Math.cos(radians);
+  const beamY = cy - r * Math.sin(radians);
+
+  const distance = sweep.distanceCm;
+  const dotRadius =
+    fresh && distance !== null && distance < 900
+      ? Math.max(6, Math.min(r, (distance / maxRange) * r))
+      : null;
+  const dotX = dotRadius === null ? 0 : cx - dotRadius * Math.cos(radians);
+  const dotY = dotRadius === null ? 0 : cy - dotRadius * Math.sin(radians);
+
+  const headline = notWired
+    ? 'SWEEP NOT WIRED'
+    : !hasReading
+    ? 'NO SWEEP YET'
+    : !fresh
+      ? 'SWEEP STALLED'
+      : inRange
+        ? 'IN RANGE'
+        : 'NOTHING IN RANGE';
+
+  const detail = notWired
+    ? `The platform cannot read the sweep yet: ${sweep.error}. The migration 20261222070000_radar_live_sweep.sql has to run before the bridge has anywhere to write.`
+    : !hasReading
+    ? 'No reading has arrived from the sweeping radar. The board prints one line per reading over USB; the laptop bridge has to be running for any of it to reach this page.'
+    : !fresh
+      ? `The last reading was ${Math.round((sweep.ageMs ?? 0) / 1000)} s ago, so the beam is where the servo stopped. Check the bridge on the laptop.`
+      : inRange
+        ? `Something is ${distance} cm away at ${angle}°, inside the ${sweep.rangeCm ?? 40} cm range.`
+        : distance === null || distance >= 900
+          ? `Nothing came back at ${angle}°, so the beam is reading open air.`
+          : `The nearest thing at ${angle}° is ${distance} cm, outside the ${sweep.rangeCm ?? 40} cm range.`;
+
+  return (
+    <div className="card p-5" style={{ borderColor: `${tone}44` }}>
+      <div className="grid grid-cols-1 lg:grid-cols-[1fr_auto] gap-6 items-center">
+        <div className="min-w-0">
+          <div className="flex items-center gap-2 mb-1">
+            <Radar size={16} style={{ color: tone }} />
+            <span className="text-[10px] font-semibold uppercase tracking-widest text-[#5a6a82]">
+              Live sweep · servo 0–180°
+            </span>
+            <span
+              className="text-[10px] font-mono px-1.5 py-0.5 rounded border"
+              style={{ color: tone, borderColor: `${tone}55` }}
+            >
+              {fresh ? 'reading now' : hasReading ? 'stale' : 'no reading'}
+            </span>
+          </div>
+          <h3 className="text-2xl font-bold tracking-tight" style={{ color: tone }}>
+            {headline}
+          </h3>
+          <p className="text-sm text-[#8b9bb4] mt-1 max-w-xl">{detail}</p>
+
+          <div className="flex flex-wrap items-end gap-6 mt-4">
+            <div>
+              <p className="text-[10px] uppercase tracking-wider text-[#5a6a82]">angle</p>
+              <p className="text-3xl font-bold font-mono" style={{ color: tone }}>
+                {sweep.angle === null ? '—' : `${sweep.angle}°`}
+              </p>
+            </div>
+            <div>
+              <p className="text-[10px] uppercase tracking-wider text-[#5a6a82]">distance</p>
+              <p className="text-3xl font-bold font-mono" style={{ color: tone }}>
+                {distance === null || distance >= 900 ? '—' : `${distance} cm`}
+              </p>
+            </div>
+            <div>
+              <p className="text-[10px] uppercase tracking-wider text-[#5a6a82]">range</p>
+              <p className="text-lg font-mono text-[#8b9bb4]">{sweep.rangeCm ?? 40} cm</p>
+            </div>
+            <div>
+              <p className="text-[10px] uppercase tracking-wider text-[#5a6a82]">
+                presence · {Math.round(PRESENCE_HOLD_MS / 1000)} s
+              </p>
+              <p
+                className="text-lg font-mono"
+                style={{ color: presenceState === 'presence' ? '#dc2626' : '#8b9bb4' }}
+              >
+                {presenceState === 'presence'
+                  ? 'detected'
+                  : presenceState === 'clear'
+                    ? 'clear'
+                    : 'unknown'}
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div className="justify-self-center lg:justify-self-end">
+          <svg width={360} height={196} viewBox="0 0 360 196" role="img" aria-label="radar sweep">
+            {/* the half circle the servo covers */}
+            <path
+              d={`M${cx - r} ${cy} A${r} ${r} 0 0 1 ${cx + r} ${cy}`}
+              fill="none"
+              stroke={`${tone}55`}
+              strokeWidth="1.5"
+            />
+            {/* range rings at a third and two thirds of the range */}
+            {[0.33, 0.66].map((f) => (
+              <path
+                key={f}
+                d={`M${cx - r * f} ${cy} A${r * f} ${r * f} 0 0 1 ${cx + r * f} ${cy}`}
+                fill="none"
+                stroke="#1e2a3a"
+                strokeWidth="1"
+              />
+            ))}
+            {/* ticks every 30 degrees */}
+            {[0, 30, 60, 90, 120, 150, 180].map((deg) => {
+              const rad = (deg * Math.PI) / 180;
+              return (
+                <line
+                  key={deg}
+                  x1={cx - (r - 8) * Math.cos(rad)}
+                  y1={cy - (r - 8) * Math.sin(rad)}
+                  x2={cx - r * Math.cos(rad)}
+                  y2={cy - r * Math.sin(rad)}
+                  stroke="#283649"
+                  strokeWidth="1"
+                />
+              );
+            })}
+            <line x1={cx - r} y1={cy} x2={cx + r} y2={cy} stroke="#283649" strokeWidth="1" />
+
+            {/* the beam, at the angle the servo reported */}
+            {hasReading && (
+              <line
+                x1={cx}
+                y1={cy}
+                x2={beamX}
+                y2={beamY}
+                stroke={tone}
+                strokeWidth={inRange ? 3 : 2}
+                opacity={fresh ? 0.95 : 0.35}
+                strokeLinecap="round"
+              />
+            )}
+            <circle cx={cx} cy={cy} r="4" fill={tone} opacity={fresh ? 1 : 0.4} />
+
+            {/* what the sonar found on that beam */}
+            {dotRadius !== null && (
+              <>
+                <circle cx={dotX} cy={dotY} r="7" fill={`${tone}33`} />
+                <circle cx={dotX} cy={dotY} r="3.5" fill={tone} />
+              </>
+            )}
+
+            {/* the numbers, under the arc */}
+            <text x={cx - r} y={cy + 18} fill="#5a6a82" fontSize="10" fontFamily="monospace">
+              0°
+            </text>
+            <text x={cx - 12} y={cy + 18} fill="#5a6a82" fontSize="10" fontFamily="monospace">
+              90°
+            </text>
+            <text x={cx + r - 14} y={cy + 18} fill="#5a6a82" fontSize="10" fontFamily="monospace">
+              180°
+            </text>
+          </svg>
+        </div>
+      </div>
+
+      {hasReading && (
+        <p className="text-[10px] text-[#5a6a82] mt-2 font-mono">
+          last reading{' '}
+          {sweep.ageMs === null ? 'never' : `${(sweep.ageMs / 1000).toFixed(1)} s ago`}
+          {' · '}shown while it is under {RADAR_SWEEP_LIVE_MS / 1000} s old
+          {sweep.firmware ? ` · fw ${sweep.firmware}` : ''}
+        </p>
+      )}
+    </div>
+  );
+}
+
 export function RadarPage() {
   const radar = useRadarStation(40);
+  const sweep = useRadarSweep(RADAR_STATION_ID);
   const {
     detections,
     lastDetectionAt,
@@ -211,6 +415,9 @@ export function RadarPage() {
           </div>
         </div>
       </div>
+
+      {/* The sweep: the servo's own angle and the distance it just measured. */}
+      <SweepPanel sweep={sweep} presenceState={state} />
 
       {/* Counters */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">

@@ -189,3 +189,100 @@ export function useRadarStation(limit = 40): RadarData {
     refetch,
   };
 }
+
+/**
+ * The live sweep.
+ *
+ * Station 3 is a servo sweeping 180 degrees with an ultrasonic sensor on it. It
+ * has no Wi-Fi: the board prints one JSON line per reading on USB serial and the
+ * laptop bridge writes the newest one into `radar_live` (see
+ * 20261222070000_radar_live_sweep.sql). This hook reads that one row about twice
+ * a second, which is enough for the beam to follow the servo without putting a
+ * stream of angles into the event log.
+ *
+ * A reading older than LIVE_MS is not shown as current: the sweep stops moving
+ * and the page says the bridge has gone quiet, because a frozen beam looks
+ * exactly like a servo that is not turning.
+ */
+
+export const RADAR_SWEEP_POLL_MS = 500;
+export const RADAR_SWEEP_LIVE_MS = 2000;
+
+export interface RadarSweep {
+  angle: number | null;
+  distanceCm: number | null;
+  hit: boolean;
+  rangeCm: number | null;
+  firmware: string | null;
+  updatedAt: string | null;
+  ageMs: number | null;
+  /** A reading inside RADAR_SWEEP_LIVE_MS. */
+  live: boolean;
+  /** Nothing has ever been written for this station. */
+  empty: boolean;
+  loading: boolean;
+  error: string | null;
+}
+
+export function useRadarSweep(
+  identifier: string = RADAR_STATION_ID,
+  pollMs: number = RADAR_SWEEP_POLL_MS
+): RadarSweep {
+  const [row, setRow] = useState<{
+    angle: number | null;
+    distance_cm: number | null;
+    hit: boolean;
+    range_cm: number | null;
+    firmware: string | null;
+    updated_at: string;
+  } | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [now, setNow] = useState(() => Date.now());
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function read() {
+      const { data, error: err } = await supabase
+        .from('radar_live')
+        .select('*')
+        .eq('station_identifier', identifier)
+        .limit(1);
+      if (cancelled) return;
+      if (err) {
+        setError(err.message);
+      } else {
+        setRow((((data as typeof row[]) ?? [])[0]) ?? null);
+        setError(null);
+      }
+      setLoading(false);
+    }
+
+    void read();
+    const poll = setInterval(read, pollMs);
+    const tick = setInterval(() => setNow(Date.now()), 250);
+    return () => {
+      cancelled = true;
+      clearInterval(poll);
+      clearInterval(tick);
+    };
+  }, [identifier, pollMs]);
+
+  const updatedAt = row?.updated_at ?? null;
+  const ageMs = updatedAt ? Math.max(0, now - new Date(updatedAt).getTime()) : null;
+
+  return {
+    angle: row?.angle ?? null,
+    distanceCm: row?.distance_cm ?? null,
+    hit: row?.hit ?? false,
+    rangeCm: row?.range_cm ?? null,
+    firmware: row?.firmware ?? null,
+    updatedAt,
+    ageMs,
+    live: ageMs !== null && ageMs < RADAR_SWEEP_LIVE_MS,
+    empty: !loading && !error && row === null,
+    loading,
+    error,
+  };
+}

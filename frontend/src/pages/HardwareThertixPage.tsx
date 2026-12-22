@@ -33,6 +33,7 @@ import {
   type StationRole,
   type StationRoleName,
 } from '@/hooks/useHardDashboard';
+import { RADAR_STATION_ID, useRadarSweep, type RadarSweep } from '@/hooks/useRadar';
 import {
   isRadarHold,
   radarPresence,
@@ -284,6 +285,7 @@ interface StationPanelProps {
   state: ThingState;
   events: StationEvent[];
   presence: RadarPresence;
+  sweep?: RadarSweep;
   deliveryByEvent: Map<string, string>;
   canEdit: boolean;
   busy: boolean;
@@ -299,6 +301,7 @@ function StationPanel({
   state,
   events,
   presence,
+  sweep,
   deliveryByEvent,
   canEdit,
   busy,
@@ -342,6 +345,37 @@ function StationPanel({
 
       {def.role === 'radar' && (
         <PresenceBlock state={state} bound={Boolean(bound)} presence={presence} now={now} />
+      )}
+
+      {def.role === 'radar' && sweep && (
+        <div className="rounded-lg border border-border-subtle bg-base/40 px-3 py-2">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[10px] uppercase tracking-wider text-[#5a6a82]">live sweep</span>
+            <span
+              className="text-[10px] font-mono"
+              style={{ color: sweep.live ? '#10b981' : '#f59e0b' }}
+            >
+              {sweep.empty ? 'no reading yet' : sweep.live ? 'reading now' : 'stale'}
+            </span>
+          </div>
+          <p className="text-xs font-mono text-[#e6edf5] mt-1">
+            {sweep.angle === null ? '—' : `${sweep.angle}°`}
+            <span className="text-[#5a6a82]"> · </span>
+            {sweep.distanceCm === null || sweep.distanceCm >= 900 ? 'no return' : `${sweep.distanceCm} cm`}
+            {sweep.rangeCm !== null && (
+              <span className="text-[#5a6a82]"> · range {sweep.rangeCm} cm</span>
+            )}
+          </p>
+          <p className="text-[10px] text-[#5a6a82] mt-0.5">
+            {sweep.empty
+              ? 'the bridge has not sent a reading yet'
+              : sweep.live
+                ? sweep.hit
+                  ? 'something inside range'
+                  : 'nothing inside range'
+                : 'the beam is where the servo stopped; check the bridge'}
+          </p>
+        </div>
       )}
 
       <div className="rounded-lg bg-base/50 border border-border-subtle p-3 space-y-1.5">
@@ -499,6 +533,7 @@ export function HardwareThertixPage({ onNavigate }: { onNavigate?: (page: PageId
 
   const radarBound = stationOf('radar');
   const presence = radarPresence(events, radarBound?.station_identifier, now);
+  const radarSweep = useRadarSweep(radarBound?.station_identifier ?? RADAR_STATION_ID);
 
   const stationStates = STATIONS.map((s) => stateOf(s.role));
   const objectStates = OBJECTS.map((o) => stateOf(o.role));
@@ -642,6 +677,7 @@ export function HardwareThertixPage({ onNavigate }: { onNavigate?: (page: PageId
                     state={stateOf(def.role)}
                     events={eventsFor(bound?.station_identifier)}
                     presence={presence}
+                    sweep={def.role === 'radar' ? radarSweep : undefined}
                     deliveryByEvent={deliveryByEvent}
                     canEdit={canEdit}
                     busy={busyRole === def.role}
@@ -678,6 +714,7 @@ export function HardwareThertixPage({ onNavigate }: { onNavigate?: (page: PageId
                     state={stateOf(def.role)}
                     events={eventsFor(bound?.station_identifier)}
                     presence={presence}
+                    sweep={def.role === 'radar' ? radarSweep : undefined}
                     deliveryByEvent={deliveryByEvent}
                     canEdit={canEdit}
                     busy={busyRole === def.role}
